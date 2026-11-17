@@ -290,3 +290,40 @@ def test_checkin_outside_a_window_is_not_counted(tmp_path):
     cap, _ = api.capture("checkin", smooth_scene(5))
     r = api.c.post(f"/api/tasks/{task['id']}/checkins", json={"user_id": "u1", "capture_id": cap}).json()
     assert not r["ok"] and r["reason"] == "no_checkin_due"
+
+
+# --- collecting app tasks into the dataset (Checkpoint 5) -------------------------------
+
+def test_app_tasks_are_collected_in_the_tasks_jsonl_schema(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setattr(task_checks, "file_dhash", lambda p: hash(str(p)) & ((1 << 64) - 1) | (1 << 40))
+    monkeypatch.setenv("BORD_COLLECT_DIR", str(tmp_path / "collected"))
+    api = Api(tmp_path)
+
+    mv = api.create(task_type="multi_view", n_views=2)
+    befores, afters = multi_view_captures(api, mv)
+    assert api.submit(mv["id"], befores, afters).json()["decision"] == "release"
+
+    ts = api.create(task_type="time_spread", session_s=300, n_checkins=2, deadline_s=3600)
+    base = smooth_scene(5)
+    b, _ = api.capture("before", base)
+    api.c.post(f"/api/tasks/{ts['id']}/session", json={"user_id": "u1"})
+    server_task = api.tasks.get(ts["id"])
+    for i in range(2):
+        api.t[0] = server_task.session_started_at + server_task.checkin_offsets[i] + 5
+        cap, _ = api.capture("checkin", changed(base))
+        assert api.c.post(f"/api/tasks/{ts['id']}/checkins", json={"user_id": "u1", "capture_id": cap}).json()["ok"]
+    api.t[0] = server_task.session_started_at + 301
+    a, _ = api.capture("after", changed(base))
+    api.submit(ts["id"], [b], [a])
+
+    rows = [json.loads(x) for x in (tmp_path / "collected" / "tasks.jsonl").read_text().splitlines()]
+    assert [r["task_type"] for r in rows] == ["multi_view", "time_spread"]
+    assert [v["angle"] for v in rows[0]["views"]] == mv["view_prompts"]
+    t = rows[1]
+    assert len(t["checkins"]) == 2 and all(abs(x - (o + 5)) < 0.01
+                                           for x, o in zip(t["checkin_offsets"], server_task.checkin_offsets))
+    for path in [v[k] for v in rows[0]["views"] for k in ("before", "after")] + t["checkins"] + [t["before"], t["after"]]:
+        assert (tmp_path / "collected" / path).stat().st_size > 0
+    assert rows[1]["app"]["decision"] in ("release", "hold", "forfeit", "request_more")

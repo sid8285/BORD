@@ -50,6 +50,7 @@ from pydantic import BaseModel
 
 from .anticheat import AntiCheat, ChallengeEvidence
 from .browser_checks import browser_report
+from .collect import record as collect_task
 from .challenge import ROLES, ChallengeStore, Redemption
 from .policy import Policy
 from .dataset import Submission
@@ -187,6 +188,13 @@ class AppState:
 
 
 def _default_verifier():
+    if os.environ.get("BORD_PROVIDER") == "anthropic":
+        # Claude through the Anthropic API (ANTHROPIC_API_KEY), the model of the CP3 to CP5 runs.
+        from .verifier import DEFAULT_MODEL, LLMOnlyVerifier
+
+        return LLMOnlyVerifier(model=os.environ.get("BORD_MODEL") or DEFAULT_MODEL,
+                               max_image_side=int(os.environ.get("BORD_IMAGE_SIDE", "1568")),
+                               timeout_s=Budget().llm_s)
     return QwenVerifier(
         provider=os.environ.get("BORD_PROVIDER", "ollama"),
         model=os.environ.get("BORD_MODEL") or None,
@@ -204,6 +212,12 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
     Checkpoint 5: ``policy`` (bord.policy.Policy, or BORD_POLICY=path/to/policy.json) turns the
     decision into the fused two-threshold score; ``second_verifier`` runs the short per-region
     prompt after a 'completed' first verdict; ``presence`` judges time-spread sessions."""
+    if presence is None and verifier is None and os.environ.get("BORD_PROVIDER") == "anthropic":
+        # Time-spread sessions get their own verdict question (Checkpoint 5) when Claude serves.
+        from .verifier import DEFAULT_MODEL, LLMOnlyVerifier
+
+        presence = LLMOnlyVerifier(model=os.environ.get("BORD_MODEL") or DEFAULT_MODEL, prompt="presence",
+                                   timeout_s=Budget().llm_s)
     if policy is None and os.environ.get("BORD_POLICY"):
         policy = Policy.load(Path(os.environ["BORD_POLICY"]))
     state = AppState(
@@ -562,7 +576,7 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
             task = state.tasks.record_payment_failure(task_id, money_error)
             reason = task.reason
         settle_s = state.tasks.clock() - t_money
-        return {
+        response = {
             "verdict_s": max(r.latency_s for r in results) + (0.0 if session is None else session.latency_s),
             "settle_s": settle_s,  # the Stripe call, after the decision was recorded
             "task": task.public(state.tasks.clock()),
@@ -578,6 +592,13 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
             "more_evidence": decision == REQUEST_MORE,  # retake or add a view, then submit again
             "server_s": max(r.latency_s for r in results) + (t_money - t_decided) + settle_s,
         }
+        collect_dir = os.environ.get("BORD_COLLECT_DIR")
+        if collect_dir and task.task_type in ("multi_view", "time_spread"):
+            try:
+                collect_task(Path(collect_dir), task, befores, afters, response)
+            except OSError as e:  # collecting is for the dataset; it never fails a submission
+                response["collect_error"] = str(e)
+        return response
 
     @app.get("/api/health")
     def health() -> dict:
