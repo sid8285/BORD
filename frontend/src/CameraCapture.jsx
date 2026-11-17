@@ -6,7 +6,9 @@ import { CHECKS_BUDGET_MS, grabFrame, openCamera, runCaptureChecks, stopCamera }
 // issued; on Capture it draws the code into the frame and uploads it at once, so the server's
 // receive time is the capture time. The challenge lifetime is counted down locally from the
 // moment it arrived (relative time only; the server decides whether it is still valid).
-export default function CameraCapture({ userId, role, onCaptured, onTimings }) {
+// `fetchChallenge` (optional) replaces the plain challenge request, e.g. a multi-view angle; `title`
+// overrides the heading. Both default to the single-scene flow.
+export default function CameraCapture({ userId, role, onCaptured, onTimings, fetchChallenge, title }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const [challenge, setChallenge] = useState(null);
@@ -15,11 +17,11 @@ export default function CameraCapture({ userId, role, onCaptured, onTimings }) {
   const [error, setError] = useState("");
 
   const newChallenge = useCallback(async () => {
-    const c = await requestChallenge(userId, role);
+    const c = fetchChallenge ? await fetchChallenge() : await requestChallenge(userId, role);
     setChallenge(c);
     setSecondsLeft(Math.round(c.expires_at - c.issued_at));
     return c;
-  }, [userId, role]);
+  }, [userId, role, fetchChallenge]);
 
   useEffect(() => {
     let cancelled = false;
@@ -29,6 +31,14 @@ export default function CameraCapture({ userId, role, onCaptured, onTimings }) {
         if (cancelled) return stopCamera(stream);
         streamRef.current = stream;
         videoRef.current.srcObject = stream;
+        // Enable Capture only once frames arrive, or the first tap can hit an empty video.
+        await new Promise((resolve) => {
+          const v = videoRef.current;
+          if (v.readyState >= 2) return resolve();
+          v.addEventListener("loadeddata", resolve, { once: true });
+          setTimeout(resolve, 3000);
+        });
+        if (cancelled) return undefined;
         await newChallenge();
         setStatus("ready");
       } catch (e) {
@@ -76,12 +86,12 @@ export default function CameraCapture({ userId, role, onCaptured, onTimings }) {
 
   return (
     <section className="capture">
-      <h2>{role === "before" ? "Before photo" : "After photo"}</h2>
+      <h2>{title || (role === "before" ? "Before photo" : role === "checkin" ? "Check-in photo" : "After photo")}</h2>
       <video ref={videoRef} autoPlay playsInline muted />
       {challenge && (
         <p className="challenge">
-          Code <strong>{challenge.code}</strong> will be stamped on the photo. Hold the camera{" "}
-          <strong>{challenge.angle}</strong>. Valid for {secondsLeft}s.
+          Code <strong>{challenge.code}</strong> will be stamped on the photo.
+          {challenge.angle && <> Hold the camera <strong>{challenge.angle}</strong>.</>} Valid for {secondsLeft}s.
         </p>
       )}
       {error && <p className="error">{error}</p>}

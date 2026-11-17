@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import CameraCapture from "./CameraCapture.jsx";
 import DeviceTest from "./DeviceTest.jsx";
+import { MultiViewFlow, TimeSpreadFlow } from "./TaskFlows.jsx";
 import { createTask, postLatencyReport, submitTaskWithWager, timedSubmit } from "./api.js";
 
 const USER_KEY = "bord-user-id";
@@ -30,6 +31,11 @@ export default function App() {
   const [wager, setWager] = useState("5.00"); // dollars, Stripe test mode: no real money moves
   const [hours, setHours] = useState("1");    // deadline, hours from now (server clock decides)
   const [taskId, setTaskId] = useState(null);
+  const [taskType, setTaskType] = useState("single_scene");
+  const [nViews, setNViews] = useState("2");
+  const [sessionMin, setSessionMin] = useState("5");
+  const [nCheckins, setNCheckins] = useState("2");
+  const [created, setCreated] = useState(null); // the task as the server returned it
   const [step, setStep] = useState("task"); // task -> before -> after -> verifying -> result
   const [beforeId, setBeforeId] = useState(null);
   const [result, setResult] = useState(null);
@@ -79,6 +85,32 @@ export default function App() {
             <input value={task} onChange={(e) => setTask(e.target.value)} placeholder="Put the dishes away" />
           </label>
           <label>
+            Task type
+            <select value={taskType} onChange={(e) => setTaskType(e.target.value)}>
+              <option value="single_scene">One photo before and after</option>
+              <option value="multi_view">Several angles (multi-view)</option>
+              <option value="time_spread">A timed session with check-ins (time-spread)</option>
+            </select>
+          </label>
+          {taskType === "multi_view" && (
+            <label>
+              Angles (2 to 4)
+              <input value={nViews} onChange={(e) => setNViews(e.target.value)} inputMode="numeric" />
+            </label>
+          )}
+          {taskType === "time_spread" && (
+            <>
+              <label>
+                Session length (minutes)
+                <input value={sessionMin} onChange={(e) => setSessionMin(e.target.value)} inputMode="decimal" />
+              </label>
+              <label>
+                Check-ins
+                <input value={nCheckins} onChange={(e) => setNCheckins(e.target.value)} inputMode="numeric" />
+              </label>
+            </>
+          )}
+          <label>
             Wager (USD, test mode)
             <input value={wager} onChange={(e) => setWager(e.target.value)} inputMode="decimal" />
           </label>
@@ -93,15 +125,19 @@ export default function App() {
               setError("");
               try {
                 // The server places the Stripe hold before the first photo is taken.
-                const created = await createTask({
+                const made = await createTask({
                   userId,
                   description: task,
-                  taskType: "single_scene",
+                  taskType,
                   wagerCents: Math.round(parseFloat(wager) * 100),
                   deadlineS: parseFloat(hours) * 3600,
+                  nViews: taskType === "multi_view" ? parseInt(nViews, 10) : 0,
+                  sessionS: taskType === "time_spread" ? parseFloat(sessionMin) * 60 : 0,
+                  nCheckins: taskType === "time_spread" ? parseInt(nCheckins, 10) : 0,
                 });
-                setTaskId(created.task.id);
-                setStep("before");
+                setTaskId(made.task.id);
+                setCreated(made.task);
+                setStep(taskType === "single_scene" ? "before" : "flow");
               } catch (e) {
                 setError(e.message);
               }
@@ -130,6 +166,16 @@ export default function App() {
             onTimings={(t) => timings.current.push(t)} />
         </>
       )}
+      {step === "flow" && created && (() => {
+        const done = (response, err) => {
+          setResult(response);
+          setError(err || "");
+          setStep("result");
+        };
+        return created.task_type === "multi_view"
+          ? <MultiViewFlow userId={userId} task={created} onDone={done} />
+          : <TimeSpreadFlow userId={userId} task={created} onDone={done} />;
+      })()}
       {step === "verifying" && <p>Checking your photos...</p>}
       {step === "result" && (
         <section>
@@ -156,6 +202,7 @@ export default function App() {
             onClick={() => {
               setTask("");
               setTaskId(null);
+              setCreated(null);
               setResult(null);
               setBeforeId(null);
               setStep("task");
