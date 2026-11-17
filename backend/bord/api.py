@@ -49,12 +49,14 @@ from PIL import Image
 from pydantic import BaseModel
 
 from .anticheat import AntiCheat, ChallengeEvidence
+from .browser_checks import browser_report
 from .challenge import ROLES, ChallengeStore, Redemption
+from .policy import Policy
 from .dataset import Submission
 from .detectors import file_metadata
 from .payments import HoldError, default_holds
 from .qwen_verifier import QwenVerifier
-from .realtime import FORFEIT, HOLD, RELEASE, Budget, RealtimeVerifier
+from .realtime import FORFEIT, HOLD, RELEASE, REQUEST_MORE, Budget, RealtimeVerifier
 from .stamp import StampCheck, check_stamp
 from .task_checks import check_multi_view, check_time_spread, combine_decisions
 from .tasks import TaskError, TaskStore
@@ -89,6 +91,7 @@ class UserRequest(BaseModel):
 class CheckinRequest(BaseModel):
     user_id: str
     capture_id: str
+    retake: bool = False            # Checkpoint 5: replace this window's photo while the window is open
 
 
 class TaskSubmitRequest(BaseModel):
@@ -104,6 +107,26 @@ class SubmissionRequest(BaseModel):
     after_capture_id: str
 
 
+SESSION_RELEASE_MIN = 0.8   # time-spread: confidence needed to return the wager
+SESSION_FORFEIT_MIN = 0.8   # ... and to donate it; in between the user is asked for more evidence
+
+
+def session_decision(result, flagged: bool) -> str:
+    """Decision for a time-spread session from its presence verdict (prompt ``presence``).
+
+    No verdict (timeout, refusal) is a hold. A confident "at the activity at every check-in" is a
+    release unless an anti-cheating signal flagged the pairs; a confident "not at the activity" is a
+    forfeit; anything less certain asks for more evidence and moves no money."""
+    if result.verdict is None:
+        return HOLD
+    conf = result.confidence or 0.0
+    if result.verdict == "completed":
+        if conf >= SESSION_RELEASE_MIN:
+            return HOLD if flagged else RELEASE
+        return REQUEST_MORE
+    return FORFEIT if conf >= SESSION_FORFEIT_MIN else REQUEST_MORE
+
+
 @dataclass(frozen=True)
 class Capture:
     id: str
@@ -114,15 +137,32 @@ class Capture:
     stamp: StampCheck
     task_id: str | None = None      # set when the challenge was issued for a multi_view angle
     view_index: int | None = None
+    browser: dict | None = None     # Checkpoint 5: bord.browser_checks.browser_report of this capture
+
+
+class LatencyReport(BaseModel):
+    """One phone's end-to-end timing of a submission, posted by the frontend (Checkpoint 5)."""
+
+    label: str = ""
+    user_agent: str = ""
+    connection: str = ""            # navigator.connection.effectiveType, e.g. "4g"
+    checks_ms: float | None = None  # in-browser capture checks, budget 1000 ms
+    upload_ms: float | None = None  # both photos, budget 1000 ms
+    verdict_ms: float | None = None  # submit tap to decision on screen, budget 10000 ms
+    server_s: float | None = None   # the server's own share, from the submit response
+    photo_bytes: int | None = None
 
 
 class AppState:
     """Everything the endpoints share. Replaced by a database in Checkpoint 4."""
 
     def __init__(self, verifier, upload_dir: Path, store: ChallengeStore, anticheat: AntiCheat, budget: Budget,
-                 device_log: Path, tasks: TaskStore, holds):
+                 device_log: Path, tasks: TaskStore, holds, policy=None, second_verifier=None, presence=None,
+                 latency_log: Path | None = None):
         self.upload_dir = upload_dir
         self.device_log = device_log
+        self.latency_log = latency_log or device_log.with_name("latency_reports.jsonl")
+        self.presence = presence  # a LLMOnlyVerifier(prompt='presence'); None keeps the before/after verdict
         self.store = store
         self.tasks = tasks
         self.holds = holds
@@ -135,6 +175,7 @@ class AppState:
         self.pipeline = RealtimeVerifier(
             verifier, budget=budget, anticheat=anticheat,
             history_for=lambda sub: self._pending_history.get(sub.pair_id, []),
+            policy=policy, second_verifier=second_verifier,
         )
 
     def run_pipeline(self, sub: Submission, history: list[Path], evidence: ChallengeEvidence):
@@ -156,8 +197,15 @@ def _default_verifier():
 
 def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeStore | None = None,
                anticheat: AntiCheat | None = None, device_log: Path | None = None,
-               tasks: TaskStore | None = None, holds=None) -> FastAPI:
-    """Build the app. Tests pass a fake verifier, a store with a fake clock and simulated holds."""
+               tasks: TaskStore | None = None, holds=None, policy=None, second_verifier=None,
+               presence=None) -> FastAPI:
+    """Build the app. Tests pass a fake verifier, a store with a fake clock and simulated holds.
+
+    Checkpoint 5: ``policy`` (bord.policy.Policy, or BORD_POLICY=path/to/policy.json) turns the
+    decision into the fused two-threshold score; ``second_verifier`` runs the short per-region
+    prompt after a 'completed' first verdict; ``presence`` judges time-spread sessions."""
+    if policy is None and os.environ.get("BORD_POLICY"):
+        policy = Policy.load(Path(os.environ["BORD_POLICY"]))
     state = AppState(
         verifier or _default_verifier(),
         upload_dir or Path(os.environ.get("BORD_UPLOADS", "uploads")),
@@ -167,6 +215,7 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
         device_log or Path(os.environ.get("BORD_DEVICE_LOG", "../data/device_tests.jsonl")),
         tasks or TaskStore(),
         holds or default_holds(ledger_path=Path(os.environ.get("BORD_LEDGER", "../data/ledger.jsonl"))),
+        policy=policy, second_verifier=second_verifier, presence=presence,
     )
     state.upload_dir.mkdir(parents=True, exist_ok=True)
     state.device_log.parent.mkdir(parents=True, exist_ok=True)
@@ -216,6 +265,9 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
         challenge_id: str = Form(...),
         code: str = Form(...),
         photo: UploadFile = File(...),
+        frame_hash: str = Form(""),        # Checkpoint 5: the browser's dhash of this frame (16 hex)
+        liveness: float | None = Form(None),   # mean luminance change between two live frames
+        checks_ms: float | None = Form(None),  # how long the in-browser checks took
     ) -> dict:
         if role not in ROLES:
             raise HTTPException(422, f"role must be one of {ROLES}")
@@ -243,12 +295,14 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
         # Read the code back out of the pixels. Done on upload, so it is off the verdict's
         # critical path; the anti-cheating stage only compares the stored result.
         stamp = check_stamp(final, code)
+        browser = browser_report(final, frame_hash, liveness, checks_ms)  # recomputed from the bytes
         with state.lock:
             task_id, view_index = state.challenge_views.pop(challenge_id, (None, None))
             state.captures[capture_id] = Capture(capture_id, user_id, role, final, redemption, stamp,
-                                                 task_id, view_index)
+                                                 task_id, view_index, browser)
         return {"capture_id": capture_id, "challenge_ok": redemption.ok, "reason": redemption.reason,
-                "received_at": redemption.received_at, "stamp_ok": stamp.ok}
+                "received_at": redemption.received_at, "stamp_ok": stamp.ok,
+                "browser_ok": None if browser is None else bool(browser["hash_ok"] and browser["live"] is not False)}
 
     @app.post("/api/submissions")
     def submit(req: SubmissionRequest) -> dict:
@@ -282,7 +336,8 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
             before_captured_at=iso(before.redemption.received_at),
             after_captured_at=iso(after.redemption.received_at),
         )
-        evidence = ChallengeEvidence(before.redemption, after.redemption, before.stamp, after.stamp)
+        evidence = ChallengeEvidence(before.redemption, after.redemption, before.stamp, after.stamp,
+                                     before.browser, after.browser)
         result = state.run_pipeline(sub, history, evidence)
         with state.lock:
             state.history.setdefault(req.user_id, []).append(after.path)
@@ -299,6 +354,16 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
             "stages": result.stages,
             "server_s": result.latency_s,
         }
+
+    @app.post("/api/latency-reports")
+    def latency_report(report: LatencyReport) -> dict:
+        """Checkpoint 5: one phone's timings of the browser stages and of the whole verdict, appended
+        to data/latency_reports.jsonl (commit it as evidence; bord.latency_report summarizes it)."""
+        record = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **report.model_dump()}
+        record["user_agent"] = record["user_agent"][:300]
+        with state.lock, state.latency_log.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record) + "\n")
+        return {"ok": True}
 
     @app.post("/api/device-reports")
     def device_report(
@@ -396,7 +461,8 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
             return {"ok": False, "index": None,
                     "reason": f"challenge {cap.redemption.reason}, stamp {'ok' if cap.stamp.ok else 'not read'}"}
         try:
-            return state.tasks.record_checkin(task_id, req.user_id, cap.id, cap.redemption.received_at, str(cap.path))
+            return state.tasks.record_checkin(task_id, req.user_id, cap.id, cap.redemption.received_at,
+                                              str(cap.path), retake=req.retake)
         except TaskError as e:
             raise HTTPException(e.status, str(e)) from e
 
@@ -447,7 +513,7 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
                 base_pair_id=None, capture_source="browser",
                 before_captured_at=iso(b.redemption.received_at), after_captured_at=iso(a.redemption.received_at),
             )
-            evidence = ChallengeEvidence(b.redemption, a.redemption, b.stamp, a.stamp)
+            evidence = ChallengeEvidence(b.redemption, a.redemption, b.stamp, a.stamp, b.browser, a.browser)
             return state.run_pipeline(sub, history, evidence)
 
         try:
@@ -461,6 +527,16 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
 
         decision = combine_decisions([r.decision for r in results])
         reasons = [r.reason for r in results if r.reason]
+        session = None
+        if task.task_type == "time_spread" and state.presence is not None and task.checkins:
+            # Checkpoint 5: a session has no end state, so the verdict question is "was the person
+            # at the activity at every check-in", not the before/after one. The before/after pair
+            # above still ran, but only for its anti-cheating signals.
+            paths = [Path(task.checkins[i]["path"]) for i in sorted(task.checkins)]
+            session = state.presence.verify_session(task.id, task.description, befores[0].path, paths,
+                                                    state.pipeline.budget.llm_s)
+            decision = session_decision(session, any(r.anticheat.get("flagged") for r in results))
+            reasons = [f"session check: {session.reason or session.error or 'no reason given'}"]
         extra = None
         if task.task_type == "multi_view":
             extra = check_multi_view([a.path for a in afters])
@@ -471,16 +547,24 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
             if not extra.ok and decision == RELEASE:
                 decision = HOLD  # like every signal, a failure here can stop a release but not forfeit one
 
+        # Checkpoint 5: the decision is recorded first, inside the verdict deadline, and the Stripe
+        # call settles the hold right after it (a capture took 0.72 s, over the 0.5 s decision stage).
+        t_decided = state.tasks.clock()
+        reason = "; ".join(reasons)
+        if decision != REQUEST_MORE:
+            with state.lock:
+                state.history.setdefault(req.user_id, []).extend(a.path for a in afters)
+        task = state.tasks.settle(task_id, decision, reason)
         t_money = state.tasks.clock()
         money_error = _settle_hold(task, decision)
         if money_error:
             decision = HOLD
-            reasons.append(f"payment error: {money_error}")
-        reason = "; ".join(reasons)
-        with state.lock:
-            state.history.setdefault(req.user_id, []).extend(a.path for a in afters)
-        task = state.tasks.settle(task_id, decision, reason)
+            task = state.tasks.record_payment_failure(task_id, money_error)
+            reason = task.reason
+        settle_s = state.tasks.clock() - t_money
         return {
+            "verdict_s": max(r.latency_s for r in results) + (0.0 if session is None else session.latency_s),
+            "settle_s": settle_s,  # the Stripe call, after the decision was recorded
             "task": task.public(state.tasks.clock()),
             "decision": decision,
             "reason": reason,
@@ -488,9 +572,11 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
                        "flagged_by": r.anticheat.get("flagged_by", []), "deadline_missed": r.deadline_missed,
                        "server_s": r.latency_s} for i, r in enumerate(results)],
             "task_check": None if extra is None else {"ok": extra.ok, "detail": extra.detail},
-            "money": {"event": {RELEASE: "hold_cancelled", FORFEIT: "captured_to_charity", HOLD: "hold_kept"}[decision],
+            "money": {"event": {RELEASE: "hold_cancelled", FORFEIT: "captured_to_charity", HOLD: "hold_kept",
+                                REQUEST_MORE: "hold_kept"}[decision],
                       "error": money_error},
-            "server_s": max(r.latency_s for r in results) + (state.tasks.clock() - t_money),
+            "more_evidence": decision == REQUEST_MORE,  # retake or add a view, then submit again
+            "server_s": max(r.latency_s for r in results) + (t_money - t_decided) + settle_s,
         }
 
     @app.get("/api/health")

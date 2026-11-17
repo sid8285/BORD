@@ -78,6 +78,10 @@ class ChallengeEvidence:
     after: Redemption
     before_stamp: StampCheck | None = None
     after_stamp: StampCheck | None = None
+    # Checkpoint 5: what the browser measured before upload (frame hash, liveness, time taken),
+    # as built by ``browser_report``; None for the offline benchmark and older clients.
+    before_browser: dict | None = None
+    after_browser: dict | None = None
 
 
 @dataclass
@@ -138,6 +142,10 @@ class AntiCheat:
         if self.config.use_regions:
             checks.append(lambda: self._regions(sub))
             names.append("regions")
+        if evidence is not None and (evidence.before_browser or evidence.after_browser):
+            # Only when a browser reported its checks, so offline benchmark rows keep their signal list.
+            checks.append(lambda: self._browser(evidence))
+            names.append("browser_checks")
 
         signals = []
         for name, check in zip(names, checks):
@@ -202,6 +210,21 @@ class AntiCheat:
         fields = ", ".join(f"{k}={'yes' if v else 'no'}" for k, v in meta.items())
         return Signal("file_metadata", not made, None, fields, diagnostic=True)
 
+
+    def _browser(self, evidence: ChallengeEvidence) -> Signal:
+        """The in-browser checks (frame hash and liveness, under the 1 s timer): the hash the
+        browser computed must match the photo the server received, the live stream must have moved
+        between two frames, and the checks must have fit their 1 s budget."""
+        bad = []
+        for role, rep in (("before", evidence.before_browser), ("after", evidence.after_browser)):
+            if not rep:
+                bad.append(f"{role}: no browser report")
+                continue
+            if not rep.get("hash_ok"):
+                bad.append(f"{role}: frame hash differs by {rep.get('hash_distance')}/64 bits from the upload")
+            if rep.get("liveness") is not None and not rep.get("live"):
+                bad.append(f"{role}: no motion between live frames ({rep.get('liveness'):.2f})")
+        return Signal("browser_checks", bool(bad), None, "; ".join(bad) or "frame hash and liveness consistent")
 
     def _regions(self, sub: Submission) -> Signal:
         rep = region_report(sub.before_path, sub.after_path)

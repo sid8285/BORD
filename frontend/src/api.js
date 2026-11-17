@@ -19,14 +19,44 @@ export async function requestChallenge(userId, role) {
   );
 }
 
-export async function uploadCapture({ userId, role, challenge, blob }) {
+// `checks` is the result of camera.js runCaptureChecks (frame hash, liveness, time taken); it is
+// optional so the older capture flows keep working. The result carries `upload_ms`, the time the
+// upload took on this device (real-time stage 2, budget 1000 ms).
+export async function uploadCapture({ userId, role, challenge, blob, checks }) {
   const form = new FormData();
   form.append("user_id", userId);
   form.append("role", role);
   form.append("challenge_id", challenge.id);
   form.append("code", challenge.code);
   form.append("photo", blob, "capture.jpg");
-  return json(await fetch("/api/captures", { method: "POST", body: form }));
+  if (checks) {
+    form.append("frame_hash", checks.frameHash);
+    form.append("liveness", String(checks.liveness));
+    form.append("checks_ms", String(Math.round(checks.checksMs)));
+  }
+  const t0 = performance.now();
+  const result = await json(await fetch("/api/captures", { method: "POST", body: form }));
+  return { ...result, upload_ms: performance.now() - t0, photo_bytes: blob.size };
+}
+
+// One line per submission for data/latency_reports.jsonl: the browser stages and the whole verdict
+// as the person waited for it (tap on submit to the decision on screen), measured on the phone.
+export async function postLatencyReport(report) {
+  const connection = (navigator.connection && navigator.connection.effectiveType) || "";
+  return json(
+    await fetch("/api/latency-reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_agent: navigator.userAgent, connection, ...report }),
+    })
+  );
+}
+
+// Time a submit call end to end. `send` is a function returning the submit promise.
+export async function timedSubmit(send) {
+  const t0 = performance.now();
+  const response = await send();
+  return { response, verdictMs: performance.now() - t0 };
 }
 
 export async function submitTask({ userId, taskDescription, beforeCaptureId, afterCaptureId }) {
@@ -73,8 +103,10 @@ export function startSession(taskId, userId) {
   return post(`/api/tasks/${taskId}/session`, { user_id: userId });
 }
 
-export function addCheckin(taskId, userId, captureId) {
-  return post(`/api/tasks/${taskId}/checkins`, { user_id: userId, capture_id: captureId });
+// `retake` replaces the photo of a check-in whose window is still open. A photo taken before its
+// window opens comes back with ok false and `retry_in_s`: show a countdown and take it again.
+export function addCheckin(taskId, userId, captureId, retake = false) {
+  return post(`/api/tasks/${taskId}/checkins`, { user_id: userId, capture_id: captureId, retake });
 }
 
 export function submitTaskWithWager({ taskId, userId, beforeCaptureIds, afterCaptureIds }) {

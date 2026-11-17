@@ -20,7 +20,7 @@ from typing import Sequence
 
 from .anticheat import AntiCheatConfig
 from .imaging import file_dhash, hamming, load_thumb, scene_similarity
-from .realtime import FORFEIT, HOLD, RELEASE
+from .realtime import FORFEIT, HOLD, RELEASE, REQUEST_MORE
 from .tasks import Task
 
 
@@ -44,6 +44,10 @@ def combine_decisions(decisions: Sequence[str]) -> str:
     kinds = set(decisions)
     if not decisions:
         return HOLD
+    if REQUEST_MORE in kinds and HOLD not in kinds and FORFEIT not in kinds:
+        # Checkpoint 5: some angle fell between the policy's thresholds and none was a failure or
+        # a forfeit: ask for more evidence on this task instead of sending it to manual review.
+        return REQUEST_MORE
     if kinds == {RELEASE}:
         return RELEASE
     if kinds == {FORFEIT}:

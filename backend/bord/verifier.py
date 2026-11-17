@@ -106,9 +106,87 @@ REGION_VERDICT_SCHEMA = {
     "additionalProperties": False,
 }
 
+# Checkpoint 5: the per-region prompt as a second call. The Checkpoint 4 prompt listed every
+# region before answering and ran into the 6.5 s timeout (LLM p95 3.79 s -> 6.58 s). The short
+# form lists only the regions that are NOT done or NOT visible (usually none), so the answer is
+# a few tokens long on an honest submission.
+REGION_SHORT_SYSTEM_PROMPT = (
+    SYSTEM_PROMPT + " Both photos have a 3x3 grid drawn on them, with cells labelled A1 to C3 "
+    "(rows A-C top to bottom, columns 1-3 left to right). A first check already judged the AFTER "
+    "photo completed overall. Your only job is to look for what that check could have missed: list "
+    "ONLY the cells of the BEFORE photo that contain something the task concerns and that are "
+    "hidden, out of frame or not done in the AFTER photo (the framing may differ). Use an empty "
+    "list when every such region is visible and done. Keep every note under eight words. "
+    "Answer 'completed' only if the list is empty."
+)
+
+REGION_SHORT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "problem_regions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "cell": {"type": "string", "enum": REGION_LABELS},
+                    "problem": {"type": "string", "enum": ["not_visible", "not_done"]},
+                    "note": {"type": "string"},
+                },
+                "required": ["cell", "problem", "note"],
+                "additionalProperties": False,
+            },
+        },
+        "verdict": {"type": "string", "enum": ["completed", "not_completed"]},
+        "confidence": {"type": "number"},
+        "reason": {"type": "string"},
+    },
+    "required": ["problem_regions", "verdict", "confidence", "reason"],
+    "additionalProperties": False,
+}
+
+# Checkpoint 5, time-spread tasks: a before/after question cannot judge a session (an honest
+# coding session was forfeited because nothing visibly changed). The question here is whether the
+# person was at the activity at each check-in.
+PRESENCE_SYSTEM_PROMPT = (
+    "You verify whether a user really spent a study or workout session on a task, for an app where "
+    "money is returned only if they did. You receive the task, a START photo of their setup, and "
+    "several CHECK-IN photos taken at random moments during the session. For each check-in, decide "
+    "whether it shows the same place and someone engaged in the task (a person or their work in "
+    "progress at the same setup). Nothing needs to look 'finished': a session has no end state to "
+    "compare. A check-in that shows an empty setup, a different place, or a screen or print of "
+    "another photo is not at the activity. Answer 'completed' only if every check-in is at the "
+    "activity. Give a confidence between 0 and 1 that your verdict is correct."
+)
+
+PRESENCE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "checkins": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "index": {"type": "integer"},
+                    "at_activity": {"type": "boolean"},
+                    "note": {"type": "string"},
+                },
+                "required": ["index", "at_activity", "note"],
+                "additionalProperties": False,
+            },
+        },
+        "verdict": {"type": "string", "enum": ["completed", "not_completed"]},
+        "confidence": {"type": "number"},
+        "reason": {"type": "string"},
+    },
+    "required": ["checkins", "verdict", "confidence", "reason"],
+    "additionalProperties": False,
+}
+
 PROMPTS = {
     "default": (SYSTEM_PROMPT, VERDICT_SCHEMA),
     "regions": (REGION_SYSTEM_PROMPT, REGION_VERDICT_SCHEMA),
+    "regions_short": (REGION_SHORT_SYSTEM_PROMPT, REGION_SHORT_SCHEMA),
+    "presence": (PRESENCE_SYSTEM_PROMPT, PRESENCE_SCHEMA),
 }
 
 
@@ -199,9 +277,11 @@ class LLMOnlyVerifier:
         timeout_s: float = DEFAULT_TIMEOUT_S,
         client: anthropic.Anthropic | None = None,
         prompt: str = "default",
+        max_image_side: int = MAX_IMAGE_SIDE,  # Checkpoint 5: the cost lever (Assumption 2), see bord.cost_plan
     ):
         if prompt not in PROMPTS:
             raise ValueError(f"prompt must be one of {sorted(PROMPTS)}")
+        self.max_image_side = max_image_side
         self.prompt = prompt
         self.system_prompt, self.schema = PROMPTS[prompt]
         if model not in PRICES_PER_MTOK:
@@ -217,14 +297,44 @@ class LLMOnlyVerifier:
         return self._content(sub)
 
     def _content(self, sub: Submission) -> list[dict]:
-        grid = self.prompt == "regions"
+        grid = self.prompt in ("regions", "regions_short")
         return [
             {"type": "text", "text": f"Task: {sub.task_description}\nBEFORE photo:"},
-            encode_image(sub.before_path, grid=grid),
+            encode_image(sub.before_path, self.max_image_side, grid=grid),
             {"type": "text", "text": "AFTER photo:"},
-            encode_image(sub.after_path, grid=grid),
+            encode_image(sub.after_path, self.max_image_side, grid=grid),
             {"type": "text", "text": "Was the task completed?"},
         ]
+
+    def presence_content(self, task_description: str, start_path: Path, checkin_paths: list[Path]) -> list[dict]:
+        """Content of a time-spread verdict call (prompt ``presence``): the session's start photo
+        and every check-in photo, each labelled with its number."""
+        content = [
+            {"type": "text", "text": f"Task: {task_description}\nSTART photo:"},
+            encode_image(start_path, self.max_image_side),
+        ]
+        for i, p in enumerate(checkin_paths):
+            content += [{"type": "text", "text": f"CHECK-IN {i}:"}, encode_image(p, self.max_image_side)]
+        content.append({"type": "text", "text": "Was the person at the activity at every check-in?"})
+        return content
+
+    def verify_session(self, task_id: str, task_description: str, start_path: Path,
+                       checkin_paths: list[Path], timeout_s: float | None = None) -> "VerifierResult":
+        """One call for a whole time-spread session. Needs ``prompt='presence'``."""
+        if self.prompt != "presence":
+            raise ValueError("verify_session needs a verifier built with prompt='presence'")
+        t0 = time.perf_counter()
+        content = self.presence_content(task_description, start_path, checkin_paths)
+        preprocess_s = time.perf_counter() - t0
+        sub = Submission(
+            pair_id=f"{task_id}-session", set="honest", task_type="time_spread",
+            task_description=task_description, before_path=start_path, after_path=checkin_paths[-1],
+            label="completed", adversarial_category=None, base_pair_id=None, capture_source="browser",
+            before_captured_at="", after_captured_at="",
+        )
+        result = self.call(sub, content, timeout_s or self.timeout_s)
+        result.stages = {"preprocess_s": preprocess_s, "llm_s": result.latency_s}
+        return result
 
     def verify(self, sub: Submission) -> VerifierResult:
         t0 = time.perf_counter()
@@ -295,8 +405,9 @@ class LLMOnlyVerifier:
                 verdict=None, confidence=None, reason=text[:500],
                 error=f"unparseable_output (stop_reason={response.stop_reason})", **base,
             )
-        if isinstance(parsed, dict) and "regions" in parsed:
-            base["extra"]["regions"] = parsed["regions"]
+        for key in ("regions", "problem_regions", "checkins"):
+            if isinstance(parsed, dict) and key in parsed:
+                base["extra"][key] = parsed[key]
         return VerifierResult(
             verdict=verdict, confidence=confidence, reason=str(parsed.get("reason", "")), **base
         )

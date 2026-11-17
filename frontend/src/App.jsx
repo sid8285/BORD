@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import CameraCapture from "./CameraCapture.jsx";
 import DeviceTest from "./DeviceTest.jsx";
-import { createTask, submitTaskWithWager } from "./api.js";
+import { createTask, postLatencyReport, submitTaskWithWager, timedSubmit } from "./api.js";
 
 const USER_KEY = "bord-user-id";
 
@@ -34,6 +34,7 @@ export default function App() {
   const [beforeId, setBeforeId] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+  const timings = useRef([]); // per-photo browser timings, reported with the verdict time
 
   if (new URLSearchParams(window.location.search).has("device-test")) return <DeviceTest />;
 
@@ -41,14 +42,26 @@ export default function App() {
     setStep("verifying");
     setError("");
     try {
-      setResult(
-        await submitTaskWithWager({
+      // Time the verdict as the person waits for it: tap on submit to the decision on screen.
+      const { response, verdictMs } = await timedSubmit(() =>
+        submitTaskWithWager({
           taskId,
           userId,
           beforeCaptureIds: [beforeId],
           afterCaptureIds: [afterId],
         })
       );
+      setResult(response);
+      const t = timings.current;
+      postLatencyReport({
+        label: "single_scene",
+        checks_ms: Math.max(...t.map((x) => x.checks_ms)),
+        upload_ms: t.reduce((sum, x) => sum + x.upload_ms, 0),  // both photos
+        verdict_ms: verdictMs,
+        server_s: response.server_s,
+        photo_bytes: t.reduce((sum, x) => sum + x.photo_bytes, 0),
+      }).catch(() => {});  // a failed report never blocks the result
+      timings.current = [];
       setStep("result");
     } catch (e) {
       setError(e.message);
@@ -103,6 +116,7 @@ export default function App() {
           key="before"
           userId={userId}
           role="before"
+          onTimings={(t) => timings.current.push(t)}
           onCaptured={(id) => {
             setBeforeId(id);
             setStep("after");
@@ -112,7 +126,8 @@ export default function App() {
       {step === "after" && (
         <>
           <p>Task: {task}. Do it, then take the after photo.</p>
-          <CameraCapture key="after" userId={userId} role="after" onCaptured={finish} />
+          <CameraCapture key="after" userId={userId} role="after" onCaptured={finish}
+            onTimings={(t) => timings.current.push(t)} />
         </>
       )}
       {step === "verifying" && <p>Checking your photos...</p>}
@@ -125,6 +140,7 @@ export default function App() {
                 {result.decision === "release" && "Verified: your wager is returned."}
                 {result.decision === "forfeit" && "Not verified: the wager goes to charity."}
                 {result.decision === "hold" && "On hold: a person will review your photos."}
+                {result.decision === "request_more" && "Not sure yet: no money moved. Take the photos again."}
               </h2>
               <p>{result.reason}</p>
               {result.pairs.some((p) => p.flagged_by.length > 0) && (

@@ -85,3 +85,74 @@ export function grabFrame(video, challenge) {
     );
   });
 }
+
+// --- Checkpoint 5: the in-browser capture checks (real-time stage 1, budget 1000 ms) ---
+
+export const CHECKS_BUDGET_MS = 1000;
+
+// 64-bit difference hash of a canvas, in the layout of backend/bord/imaging.py dhash: a 9x8
+// grayscale reduction, row-major, one bit per "left pixel brighter than its right neighbour",
+// as 16 hex characters. The server recomputes it from the bytes it receives (bord.browser_checks).
+export function frameHash(canvas) {
+  const small = document.createElement("canvas");
+  small.width = 9;
+  small.height = 8;
+  const sctx = small.getContext("2d", { willReadFrequently: true });
+  sctx.drawImage(canvas, 0, 0, 9, 8);
+  const { data } = sctx.getImageData(0, 0, 9, 8);
+  const gray = [];
+  for (let i = 0; i < data.length; i += 4) {
+    gray.push(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+  }
+  let hex = "";
+  let nibble = 0;
+  let count = 0;
+  for (let row = 0; row < 8; row += 1) {
+    for (let col = 0; col < 8; col += 1) {
+      nibble = (nibble << 1) | (gray[row * 9 + col] > gray[row * 9 + col + 1] ? 1 : 0);
+      count += 1;
+      if (count % 4 === 0) {
+        hex += nibble.toString(16);
+        nibble = 0;
+      }
+    }
+  }
+  return hex;
+}
+
+function tinyFrame(video) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 32;
+  canvas.height = 24;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(video, 0, 0, 32, 24);
+  return ctx.getImageData(0, 0, 32, 24).data;
+}
+
+// Liveness: the mean absolute luminance change between two frames of the live stream taken
+// ~120 ms apart. A real camera shows sensor noise and hand motion; a stream replaying one still
+// image gives exactly 0. The server flags a score below 0.3 (bord.browser_checks.LIVENESS_MIN).
+export async function livenessScore(video, gapMs = 120) {
+  const a = tinyFrame(video);
+  await new Promise((resolve) => setTimeout(resolve, gapMs));
+  const b = tinyFrame(video);
+  let sum = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    sum += Math.abs(a[i] * 0.299 + a[i + 1] * 0.587 + a[i + 2] * 0.114 - (b[i] * 0.299 + b[i + 1] * 0.587 + b[i + 2] * 0.114));
+  }
+  return sum / (a.length / 4);
+}
+
+// Run both checks under one timer and report how long they took, so the 1 s stage budget is
+// measured on the phone and not assumed. Returns {frameHash, liveness, checksMs}.
+export async function runCaptureChecks(video, frameBlob) {
+  const t0 = performance.now();
+  const liveness = await livenessScore(video);
+  const bitmap = await createImageBitmap(frameBlob);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.getContext("2d").drawImage(bitmap, 0, 0);
+  const hash = frameHash(canvas);
+  return { frameHash: hash, liveness, checksMs: performance.now() - t0 };
+}

@@ -32,6 +32,9 @@ RETRYABLE_PREFIXES = ("timeout", "connection", "rate_limited", "api_status_5")
 RELEASE = "release"  # task verified: return the wager
 FORFEIT = "forfeit"  # task not done: donate the wager
 HOLD = "hold"  # no trustworthy verdict in time: keep the hold, manual review
+# Checkpoint 5: the score fell between the two thresholds. No money moves and the user is asked
+# for more evidence (a retake or an extra view); like a hold, the authorization stays in place.
+REQUEST_MORE = "request_more"
 
 
 @dataclass(frozen=True)
@@ -44,6 +47,8 @@ class Budget:
     llm_s: float = 6.5  # first-attempt request timeout
     decision_s: float = 0.5  # reserved for the decision and the Stripe call (Checkpoint 4)
     min_retry_s: float = 2.0  # do not start a retry with less time than this
+    second_call_min_s: float = 2.5  # Checkpoint 5: do not start the per-region second call with less than this
+    second_call_s: float = 4.0  # ... and never give it more than this (its answer is short)
 
 
 @dataclass(frozen=True)
@@ -81,8 +86,12 @@ class RealtimeVerifier:
         clock=time.perf_counter,
         anticheat=None,  # bord.anticheat.AntiCheat; None runs the Checkpoint 2 baseline
         history_for: Callable[[Submission], Sequence[Path]] | None = None,
+        policy=None,  # bord.policy.Policy; None keeps the Checkpoint 2 threshold decision
+        second_verifier=None,  # a verifier built with prompt='regions_short' (Checkpoint 5)
     ):
         self.verifier = verifier
+        self.policy = policy
+        self.second_verifier = second_verifier
         self.budget = budget
         self.thresholds = thresholds
         self.clock = clock
@@ -128,13 +137,50 @@ class RealtimeVerifier:
             break
         stages["llm_s"] = llm_total
 
+        # Checkpoint 5: the per-region prompt runs as a second call, and only when the first
+        # verdict is 'completed' (the only verdict a staged-partial attack can exploit) and
+        # enough server time remains. Most honest submissions pay for one short answer.
+        if (self.second_verifier is not None and result.verdict == "completed"
+                and not _retryable(result.error)):
+            remaining = b.server_deadline_s - (self.clock() - t0) - b.decision_s
+            if remaining >= b.second_call_min_s:
+                t_second = self.clock()
+                content2 = self.second_verifier.prepare(sub)
+                remaining = b.server_deadline_s - (self.clock() - t0) - b.decision_s
+                if remaining >= b.second_call_min_s:
+                    second = self.second_verifier.call(sub, content2, min(b.second_call_s, remaining))
+                    cost += second.cost_usd
+                    in_tok += second.input_tokens
+                    out_tok += second.output_tokens
+                    stages["second_call_s"] = self.clock() - t_second
+                    result.extra = {**result.extra, "second_call": {
+                        "verdict": second.verdict, "confidence": second.confidence, "error": second.error,
+                        "problem_regions": second.extra.get("problem_regions"), "latency_s": second.latency_s}}
+                    if second.verdict == "not_completed":
+                        # The short list found a region that is hidden or not done: the second
+                        # call's answer replaces the first (it saw strictly more detail).
+                        result.verdict, result.confidence = second.verdict, second.confidence
+                        result.reason = f"per-region check: {second.reason}"
+                    # A failed or timed-out second call keeps the first verdict: the money
+                    # decision then rests on the policy's score, which sees the diagnostics.
+                else:
+                    result.extra = {**result.extra, "second_call": {"skipped": "no time left"}}
+            else:
+                result.extra = {**result.extra, "second_call": {"skipped": "no time left"}}
+
         t_decide = self.clock()
-        decision = decide(result, self.thresholds)
-        if report is not None and report.flagged and decision == RELEASE:
-            # An anti-cheating flag never moves money by itself in Checkpoint 3: it only
-            # stops a release and sends the submission to manual review. Checkpoint 5
-            # decides how much each signal is worth.
-            decision = HOLD
+        if self.policy is not None:
+            decision, score = self.policy.decide({
+                "verdict": result.verdict, "confidence": result.confidence,
+                "anticheat": report.to_dict() if report is not None else {},
+            })
+            result.extra = {**result.extra, "fused_score": score}
+        else:
+            decision = decide(result, self.thresholds)
+            if report is not None and report.flagged and decision == RELEASE:
+                # Checkpoint 3 rule: an anti-cheating flag stops a release and sends the
+                # submission to manual review; with a policy the score weighs it instead.
+                decision = HOLD
         elapsed = self.clock() - t0
         missed = elapsed > b.server_deadline_s
         if missed:

@@ -38,6 +38,7 @@ from PIL import Image, ImageDraw
 from .anticheat import AntiCheat, AntiCheatConfig, ManifestHistory
 from .dataset import ADVERSARIAL_CATEGORIES, Submission, load_manifest
 from .detectors import HFImageDetector
+from .policy import Policy
 from .qwen_verifier import PROVIDERS, QwenVerifier
 from .realtime import HOLD, RELEASE, Budget, RealtimeVerifier, Thresholds
 from .verifier import (
@@ -460,8 +461,13 @@ def build_verifier(args) -> tuple[object, dict]:
     """The verdict model for --provider, plus what the run metadata should record."""
     if args.provider == "anthropic":
         model = args.model or DEFAULT_MODEL
-        v = LLMOnlyVerifier(model=model, effort=args.effort, timeout_s=args.llm_timeout, prompt=getattr(args, "prompt", "default"))
-        return v, {"provider": "anthropic", "model": model, "effort": args.effort, "prompt": getattr(args, "prompt", "default")}
+        v = LLMOnlyVerifier(model=model, effort=args.effort, timeout_s=args.llm_timeout,
+                            prompt=getattr(args, "prompt", "default"), max_image_side=args.max_image_side)
+        meta = {"provider": "anthropic", "model": model, "effort": args.effort,
+                "prompt": getattr(args, "prompt", "default")}
+        if args.max_image_side != MAX_IMAGE_SIDE:
+            meta["max_image_side"] = args.max_image_side  # also names the run folder (<id>_<n>px)
+        return v, meta
     if getattr(args, "prompt", "default") != "default":
         raise SystemExit("--prompt regions is only implemented for --provider anthropic")
     v = QwenVerifier(provider=args.provider, model=args.model, base_url=args.base_url,
@@ -513,6 +519,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--prompt", choices=["default", "regions"], default="default",
                         help="anthropic provider only: 'regions' is the Checkpoint 4 per-region prompt "
                              "for staged-partial attacks (labelled 3x3 grid on both photos)")
+    parser.add_argument("--second-call", action=argparse.BooleanOptionalAction, default=False,
+                        help="Checkpoint 5, anthropic provider only: run the short per-region prompt "
+                             "as a second call, only when the first verdict is 'completed'")
+    parser.add_argument("--policy", type=Path,
+                        help="Checkpoint 5: policy.json from bord.calibrate; decisions then come from "
+                             "the fused score and its two thresholds instead of the raw verdict")
     parser.add_argument("--warmup", action=argparse.BooleanOptionalAction, default=None,
                         help="one untimed call before the run so model loading is not measured "
                              "(default: on for local providers)")
@@ -578,6 +590,11 @@ def main(argv: list[str] | None = None) -> int:
         thresholds=Thresholds(args.release_min_conf, args.forfeit_min_conf),
         anticheat=anticheat,
         history_for=history_for if anticheat else None,
+        policy=Policy.load(args.policy) if args.policy else None,
+        second_verifier=(LLMOnlyVerifier(model=model_meta["model"], effort=args.effort,
+                                         timeout_s=args.llm_timeout, prompt="regions_short",
+                                         max_image_side=args.max_image_side)
+                         if args.second_call and args.provider == "anthropic" else None),
     )
     summary = run(submissions, verifier, out_dir, meta)
 

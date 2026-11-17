@@ -237,18 +237,32 @@ class TaskStore:
             task.checkin_offsets = schedule_checkins(task.session_s, task.n_checkins, self.rng)
             return task
 
-    def record_checkin(self, task_id: str, user_id: str, capture_id: str, received_at: float, path: str) -> dict:
-        """Accept a check-in photo that arrived at ``received_at`` (the capture's server time)."""
+    def record_checkin(self, task_id: str, user_id: str, capture_id: str, received_at: float, path: str,
+                       retake: bool = False) -> dict:
+        """Accept a check-in photo that arrived at ``received_at`` (the capture's server time).
+
+        A photo that arrives before any window opens is refused with ``retry_in_s``, the seconds
+        until the next window opens, so the browser can ask for a retake inside it (Checkpoint 5)
+        instead of leaving the check-in missing. With ``retake`` a check-in whose window is still
+        open may be replaced by a newer photo; the old photo is dropped. Without it a second photo
+        for a filled check-in is refused, as before.
+        """
         with self._lock:
             task = self._must(task_id, {"active"}, user_id)
             if task.task_type != "time_spread" or task.session_started_at is None:
                 raise TaskError("no_session", "start the session first")
             for i in range(len(task.checkin_offsets)):
                 window = task.checkin_window(i)
-                if i not in task.checkins and window and window[0] <= received_at <= window[1]:
+                if not (window and window[0] <= received_at <= window[1]):
+                    continue
+                if i not in task.checkins or retake:
+                    replaced = i in task.checkins
                     task.checkins[i] = {"capture_id": capture_id, "received_at": received_at, "path": path}
-                    return {"index": i, "ok": True, "reason": "ok"}
-            return {"index": None, "ok": False, "reason": "no_checkin_due"}
+                    return {"index": i, "ok": True, "reason": "ok", "retaken": replaced}
+            upcoming = [task.checkin_window(i)[0] - received_at for i in range(len(task.checkin_offsets))
+                        if i not in task.checkins and task.checkin_window(i)[0] > received_at]
+            return {"index": None, "ok": False, "reason": "no_checkin_due",
+                    "retry_in_s": round(min(upcoming), 1) if upcoming else None}
 
     def begin_submit(self, task_id: str, user_id: str) -> Task:
         """Move an active task to ``submitting``. Refuses after the deadline (server clock)."""
@@ -274,10 +288,23 @@ class TaskStore:
                 task.status = "active"
 
     def settle(self, task_id: str, decision: str, reason: str) -> Task:
-        status = {"release": "released", "forfeit": "forfeited", "hold": "held"}[decision]
+        """Record the decision. Checkpoint 5: this happens before the money moves; the Stripe call
+        follows and ``record_payment_failure`` turns the task into a hold if it fails."""
+        status = {"release": "released", "forfeit": "forfeited", "hold": "held",
+                  "request_more": "active"}[decision]
         with self._lock:
             task = self._must(task_id, {"submitting"})
             task.status, task.decision, task.reason, task.settled_at = status, decision, reason, self.clock()
+            if decision == "request_more":
+                task.settled_at = None  # not final: the user may add evidence and submit again
+            return task
+
+    def record_payment_failure(self, task_id: str, error: str) -> Task:
+        """The decision was recorded but Stripe refused the settlement: keep the hold, review by hand."""
+        with self._lock:
+            task = self._tasks[task_id]
+            task.status, task.decision = "held", "hold"
+            task.reason = f"{task.reason}; payment error: {error}" if task.reason else f"payment error: {error}"
             return task
 
     def expire_overdue(self) -> list[Task]:

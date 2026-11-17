@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { requestChallenge, uploadCapture } from "./api.js";
-import { grabFrame, openCamera, stopCamera } from "./camera.js";
+import { CHECKS_BUDGET_MS, grabFrame, openCamera, runCaptureChecks, stopCamera } from "./camera.js";
 
 // One capture step ("before" or "after"). Shows the live camera and the challenge the server
 // issued; on Capture it draws the code into the frame and uploads it at once, so the server's
 // receive time is the capture time. The challenge lifetime is counted down locally from the
 // moment it arrived (relative time only; the server decides whether it is still valid).
-export default function CameraCapture({ userId, role, onCaptured }) {
+export default function CameraCapture({ userId, role, onCaptured, onTimings }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const [challenge, setChallenge] = useState(null);
@@ -53,7 +53,13 @@ export default function CameraCapture({ userId, role, onCaptured }) {
     setError("");
     try {
       const { blob } = await grabFrame(videoRef.current, challenge);
-      const result = await uploadCapture({ userId, role, challenge, blob });
+      const checks = await runCaptureChecks(videoRef.current, blob);
+      if (checks.checksMs > CHECKS_BUDGET_MS) {
+        // Over the 1 s stage budget: still upload (the server decides), but say so in the report.
+        console.warn(`capture checks took ${Math.round(checks.checksMs)} ms, over ${CHECKS_BUDGET_MS} ms`);
+      }
+      const result = await uploadCapture({ userId, role, challenge, blob, checks });
+      if (onTimings) onTimings({ role, checks_ms: checks.checksMs, upload_ms: result.upload_ms, photo_bytes: result.photo_bytes });
       if (!result.challenge_ok) {
         // Expired or already used: get a fresh code and let the user retake.
         setError(`The server rejected that capture (${result.reason}). Take it again.`);

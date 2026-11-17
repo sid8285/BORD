@@ -121,3 +121,14 @@ python -m bord.evaluate --manifest ../data/manifest_staged_cp4.csv --out ../resu
 python -m bord.task_eval run --data ../data --out ../results --provider anthropic
 STRIPE_SECRET_KEY=sk_test_... python -m bord.stripe_roundtrip --out ../results
 ```
+
+## Checkpoint 5: confidence policy, second call, retakes and browser checks
+
+- `backend/bord/policy.py` and `calibrate.py`: fuse the verifier signals (model verdict and confidence, anti-cheating flags, scene score, per-region diagnostic) into one score; two thresholds from the false-accept and false-reject curves release, forfeit or request more evidence. `python -m bord.calibrate --runs ../results/<run> ... --out ../results` writes `policy_<stamp>/policy.json`; pass it with `evaluate --policy` or `BORD_POLICY`.
+- `realtime.py`: the per-region prompt (`regions_short`, only the problem cells) runs as a second call only when the first verdict is `completed` and at least 2.5 s remain (`evaluate --second-call`).
+- `verifier.py` prompt `presence` and `api.session_decision`: a time-spread session is judged by "was the person at the activity at each check-in", not by a before/after question. `tasks.record_checkin` answers an early photo with `retry_in_s` and takes `retake=True` while a window is open.
+- The decision is recorded before the Stripe call (`TaskStore.settle`, then `record_payment_failure` if Stripe refuses).
+- `frontend/src/camera.js` `runCaptureChecks` (frame hash and liveness under the 1 s timer), `bord/browser_checks.py` (server recheck) and `/api/latency-reports` with `python -m bord.latency_report` for the upload and end-to-end timings from a phone.
+- `bord/cost_plan.py`: per-call cost by model and `--max-image-side` from a committed run's measured tokens.
+
+Nothing in this section has been run against a model, Stripe or a phone.
