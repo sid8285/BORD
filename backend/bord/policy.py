@@ -41,8 +41,10 @@ def _signals(row: dict) -> dict[str, dict]:
 def features(row: dict) -> dict[str, float] | None:
     """Feature vector of one prediction row, or None when the model gave no verdict.
 
-    ``llm`` is the signed model confidence: +c for completed, -c for not completed, so a confident
-    "not completed" and a confident "completed" sit at opposite ends of one axis.
+    ``llm`` is the model's belief that the task was done, rescaled to [-1, 1]: the prompt asks for
+    the confidence that the *verdict* is correct, so P(completed) is c for "completed" and 1 - c
+    for "not completed", and ``llm = 2 * P(completed) - 1``. An unsure answer (c = 0.5) of either
+    verdict sits at 0, a confident "completed" at +1 and a confident "not completed" at -1.
     """
     verdict, conf = row.get("verdict"), row.get("confidence")
     if verdict is None or conf is None:
@@ -54,7 +56,7 @@ def features(row: dict) -> dict[str, float] | None:
     ai = (sig.get("ai_image") or {}).get("score")
     return {
         "bias": 1.0,
-        "llm": float(conf) if verdict == "completed" else -float(conf),
+        "llm": (2.0 * float(conf) - 1.0) if verdict == "completed" else (1.0 - 2.0 * float(conf)),
         "n_flags": float(n_flags),
         "scene_score": 0.0 if scene is None else float(scene) - 0.5,  # centred on a neutral similarity
         "regions_score": float(regions.get("score") or 0.0),
@@ -198,21 +200,32 @@ def choose_thresholds(
     max_false_accept: float = 0.05,
     max_false_reject: float = 0.05,
 ) -> dict:
-    """``upper``: the lowest cut-off whose false-accept point rate is at most ``max_false_accept``
-    (the wager is only returned above it). ``lower``: the highest cut-off whose false-reject rate
-    is at most ``max_false_reject`` (the wager is only forfeited below it). If the two cross, the
-    signals cannot meet both targets: ``lower`` is pulled down to ``upper`` minus nothing, the band
-    is empty, and ``feasible`` is False so the report says so."""
+    """Pick the two cut-offs from the false-accept / false-reject curves.
+
+    ``u`` is the lowest cut-off whose false-accept point rate is at most ``max_false_accept`` (a
+    wager is only returned at or above it); ``l`` is the highest cut-off whose false-reject rate is
+    at most ``max_false_reject`` (a wager is only forfeited at or below it). Both always exist (at
+    t = 1 nothing is released, at t = 0 nothing is forfeited), so both targets are always met on
+    the fitting rows; what varies is how many submissions fall in between and are asked for more
+    evidence.
+
+    - ``l < u``: the classes overlap. ``lower = l``, ``upper = u``, and the band between them is
+      the request-more-evidence zone.
+    - ``l >= u``: the classes are separated on these rows by a gap with no row in it. The gap
+      itself becomes the band (``lower = u``, ``upper = l``), so a new submission that scores in
+      the gap is asked for more evidence instead of being decided on a margin never observed.
+
+    ``separated`` reports which case it was. (The course branch treated ``l >= u`` as infeasible
+    and collapsed the band, which is backwards: that is the easy case.)"""
     cs = curves(rows, fusion)
-    upper = next((c["t"] for c in cs if (c["false_accept"]["rate"] or 0.0) <= max_false_accept), 1.0)
-    lower = next((c["t"] for c in reversed(cs) if (c["false_reject"]["rate"] or 0.0) <= max_false_reject), 0.0)
-    feasible = lower < upper
-    if not feasible:
-        lower = min(lower, upper)
+    u = next((c["t"] for c in cs if (c["false_accept"]["rate"] or 0.0) <= max_false_accept), 1.0)
+    l = next((c["t"] for c in reversed(cs) if (c["false_reject"]["rate"] or 0.0) <= max_false_reject), 0.0)
+    separated = l >= u
+    lower, upper = (u, l) if separated else (l, u)
     at_upper = next(c for c in cs if c["t"] == upper)
     at_lower = next(c for c in cs if c["t"] == lower)
     return {
-        "lower": lower, "upper": upper, "feasible": feasible,
+        "lower": lower, "upper": upper, "feasible": True, "separated": separated,
         "targets": {"max_false_accept": max_false_accept, "max_false_reject": max_false_reject},
         "false_accept_at_upper": at_upper["false_accept"],
         "false_reject_at_lower": at_lower["false_reject"],

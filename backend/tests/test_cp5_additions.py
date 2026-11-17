@@ -27,8 +27,9 @@ def row(verdict, conf, flags=(), scene=0.8, label="completed", category=None):
 
 
 def test_features_signed_confidence_and_no_verdict():
-    assert features(row("completed", 0.9))["llm"] == 0.9
-    assert features(row("not_completed", 0.8))["llm"] == -0.8
+    assert abs(features(row("completed", 0.9))["llm"] - 0.8) < 1e-9
+    assert abs(features(row("not_completed", 0.8))["llm"] + 0.6) < 1e-9
+    assert features(row("completed", 0.5))["llm"] == features(row("not_completed", 0.5))["llm"] == 0.0
     assert features({"verdict": None, "confidence": None}) is None
 
 
@@ -205,3 +206,20 @@ def test_latency_report_flags_p95_over_budget_and_small_samples():
     assert summary["overall"]["verdict_ms"]["p95_within_budget"] and summary["overall"]["verdict_ms"]["enough_reports"]
     assert "25 phone submissions" in summary["assumption_note"]
     assert not summarize(rows[:5])["overall"]["verdict_ms"]["enough_reports"]
+
+
+def test_an_unsure_not_completed_never_forfeits_under_the_default_prior():
+    policy = Policy(Fusion(), lower=0.2, upper=0.8)
+    assert policy.decide(row("not_completed", 0.5))[0] == REQUEST_MORE
+    assert policy.decide(row("not_completed", 0.55))[0] == REQUEST_MORE
+
+
+def test_overlapping_scores_keep_both_targets_and_put_the_overlap_in_the_band():
+    rng = random.Random(5)
+    rows = [row("completed", rng.uniform(0.6, 1.0)) for _ in range(30)]
+    rows += [row("completed", rng.uniform(0.5, 0.8), label="not_completed", category="staged_partial") for _ in range(30)]
+    fusion = fit_fusion(rows)
+    chosen = choose_thresholds(rows, fusion, max_false_accept=0.05, max_false_reject=0.05)
+    assert not chosen["separated"] and chosen["lower"] < chosen["upper"]
+    assert chosen["false_accept_at_upper"]["rate"] <= 0.05
+    assert chosen["false_reject_at_lower"]["rate"] <= 0.05

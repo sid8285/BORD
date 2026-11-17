@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         "weights": fusion.weights,
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print(f"policy: lower {policy.lower}, upper {policy.upper}, feasible {chosen['feasible']} -> {out}")
+    print(f"policy: lower {policy.lower}, upper {policy.upper}, separated {chosen['separated']} -> {out}")
     return 0
 
 
