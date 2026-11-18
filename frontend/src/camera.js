@@ -90,26 +90,58 @@ export function grabFrame(video, challenge) {
 
 export const CHECKS_BUDGET_MS = 1000;
 
-// 64-bit difference hash of a canvas, in the layout of backend/bord/imaging.py dhash: a 9x8
-// grayscale reduction, row-major, one bit per "left pixel brighter than its right neighbour",
-// as 16 hex characters. The server recomputes it from the bytes it receives (bord.browser_checks).
-export function frameHash(canvas) {
-  const small = document.createElement("canvas");
-  small.width = 9;
-  small.height = 8;
-  const sctx = small.getContext("2d", { willReadFrequently: true });
-  sctx.drawImage(canvas, 0, 0, 9, 8);
-  const { data } = sctx.getImageData(0, 0, 9, 8);
-  const gray = [];
-  for (let i = 0; i < data.length; i += 4) {
-    gray.push(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+// Area-average ("box") resize of a grayscale image, the same filter as PIL's Image.Resampling.BOX:
+// each output pixel is the mean of the source area it covers, with fractional edge weights.
+function boxResize(src, sw, sh, dw, dh) {
+  const out = new Float64Array(dw * dh);
+  const sx = sw / dw;
+  const sy = sh / dh;
+  for (let oy = 0; oy < dh; oy += 1) {
+    const y0 = oy * sy;
+    const y1 = y0 + sy;
+    for (let ox = 0; ox < dw; ox += 1) {
+      const x0 = ox * sx;
+      const x1 = x0 + sx;
+      let sum = 0;
+      let area = 0;
+      for (let y = Math.floor(y0); y < Math.ceil(y1); y += 1) {
+        const wy = Math.min(y + 1, y1) - Math.max(y, y0);
+        for (let x = Math.floor(x0); x < Math.ceil(x1); x += 1) {
+          const w = wy * (Math.min(x + 1, x1) - Math.max(x, x0));
+          sum += w * src[y * sw + x];
+          area += w;
+        }
+      }
+      out[oy * dw + ox] = sum / area;
+    }
   }
+  return out;
+}
+
+// 64-bit difference hash of a canvas, computed the way backend/bord/imaging.py does it: grayscale
+// (ITU-R 601 weights, PIL mode L), box-averaged to 64x64, box-averaged again to 9x8, then one bit per
+// "left pixel brighter than its right neighbour", row-major, as 16 hex characters. The server
+// recomputes it from the bytes it receives (bord.browser_checks).
+//
+// Checkpoint 5 fix: the course branch let canvas drawImage shrink the frame straight to 9x8. Safari
+// samples only a few source pixels for such a large reduction, so on a 1440x1920 iPhone frame the
+// two hashes of one photo differed by 16 to 22 bits, over the 12-bit limit, and every honest phone
+// capture was flagged.
+export function frameHash(canvas) {
+  const { width, height } = canvas;
+  const { data } = canvas.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, width, height);
+  const gray = new Float64Array(width * height);
+  for (let i = 0, j = 0; i < data.length; i += 4, j += 1) {
+    gray[j] = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+  }
+  const g64 = boxResize(gray, width, height, 64, 64).map(Math.round);
+  const g = boxResize(g64, 64, 64, 9, 8).map(Math.round);
   let hex = "";
   let nibble = 0;
   let count = 0;
   for (let row = 0; row < 8; row += 1) {
     for (let col = 0; col < 8; col += 1) {
-      nibble = (nibble << 1) | (gray[row * 9 + col] > gray[row * 9 + col + 1] ? 1 : 0);
+      nibble = (nibble << 1) | (g[row * 9 + col] > g[row * 9 + col + 1] ? 1 : 0);
       count += 1;
       if (count % 4 === 0) {
         hex += nibble.toString(16);
