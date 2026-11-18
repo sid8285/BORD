@@ -37,11 +37,16 @@ def split_key(row: dict) -> str:
 
 
 def split(rows: list[dict]) -> tuple[list[dict], list[dict]]:
-    """Deterministic 50/50 split by hash of the base pair id."""
-    fit, held = [], []
+    """Deterministic, balanced split by base pair: an honest pair and every attack built from it
+    land on the same side. Keys are taken in order of their SHA-256 and each goes to the side that
+    has fewer rows so far. (The course branch sent each key by the parity of one hash byte, which
+    gave 51 fitting rows against 94 held out on the Checkpoint 4 runs.)"""
+    groups: dict[str, list[dict]] = {}
     for r in rows:
-        digest = hashlib.sha256(split_key(r).encode()).digest()[0]
-        (fit if digest % 2 == 0 else held).append(r)
+        groups.setdefault(split_key(r), []).append(r)
+    fit, held = [], []
+    for key in sorted(groups, key=lambda k: hashlib.sha256(k.encode()).hexdigest()):
+        (fit if len(fit) <= len(held) else held).extend(groups[key])
     return fit, held
 
 
@@ -66,6 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     (out / "curves.json").write_text(json.dumps(curves(fit_rows, fusion), indent=1), encoding="utf-8")
     summary = {
         "runs": [r.name for r in args.runs],
+        "args": {"max_false_accept": args.max_false_accept, "max_false_reject": args.max_false_reject},
         "n_rows": len(rows), "n_fit": len(fit_rows), "n_held_out": len(held_rows),
         "thresholds": chosen,
         "fit": evaluate_policy(fit_rows, policy),
