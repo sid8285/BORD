@@ -64,7 +64,8 @@ def record(collect_dir: Path, task, befores, afters, response: dict) -> dict:
     else:
         return {}
     row["app"] = {"decision": response.get("decision"), "reason": response.get("reason"),
-                  "verdict_s": response.get("verdict_s"), "server_s": response.get("server_s")}
+                  "verdict_s": response.get("verdict_s"), "server_s": response.get("server_s"),
+                  "pairs": response.get("pairs")}
     with _lock:
         collect_dir.mkdir(parents=True, exist_ok=True)
         with (collect_dir / "tasks.jsonl").open("a", encoding="utf-8") as f:

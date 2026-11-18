@@ -584,6 +584,8 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
             "reason": reason,
             "pairs": [{"view": i, "decision": r.decision, "verdict": r.verdict, "confidence": r.confidence,
                        "flagged_by": r.anticheat.get("flagged_by", []), "deadline_missed": r.deadline_missed,
+                       "flags": [{"name": g.get("name"), "detail": g.get("detail")}
+                                 for g in r.anticheat.get("signals", []) if g.get("flagged")],
                        "server_s": r.latency_s} for i, r in enumerate(results)],
             "task_check": None if extra is None else {"ok": extra.ok, "detail": extra.detail},
             "money": {"event": {RELEASE: "hold_cancelled", FORFEIT: "captured_to_charity", HOLD: "hold_kept",
