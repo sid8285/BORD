@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 command -v cloudflared >/dev/null || { echo "install cloudflared: brew install cloudflared"; exit 1; }
 
 (cd frontend && npm install --silent && npx vite build >/dev/null)
-PY=backend/.venv/bin/python
+PY="$PWD/backend/.venv/bin/python"
 [ -x "$PY" ] || PY=python3
 
 export BORD_PROVIDER=anthropic
