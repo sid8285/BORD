@@ -18,7 +18,7 @@ API unless the row says otherwise.
 | Phone latency reports | 31 | `data/latency_reports.jsonl` | every app submission, iPhone Safari |
 
 One app task was done wrong and redone; it is listed in `data/collected/excluded.json`. All 312
-photos were re-checked for GPS (`results/photo_check_20261119T035708Z`): none has a location. The
+photos were re-checked for GPS (`results/photo_check_20261119T045128Z`; 315 with the AI edits): none has a location. The
 124 app frames carry no camera make, model or capture time (Assumption 3).
 
 ## Full manifest (Assumptions 1 and 2)
