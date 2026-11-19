@@ -1,0 +1,980 @@
+{
+  "run": {
+    "run_id": "20261119T041148Z_claude-opus-5-5_1024px_anticheat",
+    "started_at": "2026-11-19T04:11:48.025739+00:00",
+    "manifest": "../data/manifest.csv",
+    "verifier": "llm_plus_anticheat",
+    "anticheat": {
+      "reuse_max_distance": 3,
+      "scene_min_score": 0.45,
+      "ai_min_score": 0.5,
+      "detector": null
+    },
+    "provider": "anthropic",
+    "model": "claude-opus-5-5",
+    "effort": "low",
+    "prompt": "default",
+    "max_image_side": 1024,
+    "warmup": null,
+    "host": {
+      "platform": "macOS-27.2.1-arm64-arm-64bit",
+      "machine": "arm64",
+      "python": "3.12.16",
+      "cpu": "Apple M4 Pro",
+      "memory_bytes": "51539607552"
+    },
+    "llm_timeout_s": 6.5,
+    "server_deadline_s": 8.0,
+    "release_min_conf": 0.0,
+    "forfeit_min_conf": 0.0,
+    "second_call": false,
+    "policy": null
+  },
+  "n_submissions": 243,
+  "n_answered": 242,
+  "n_honest": 49,
+  "n_adversarial": 193,
+  "errors": {
+    "timeout": 1
+  },
+  "honest_accuracy": 1.0,
+  "honest_accuracy_ci95": [
+    0.9272997032640949,
+    0.9999999999999999
+  ],
+  "false_reject_rate": 0.0,
+  "false_accept_rate_honest": 0.0,
+  "fooled_rate": 0.15025906735751296,
+  "fooled_rate_ci95": [
+    0.10670172404023762,
+    0.20746763853352726
+  ],
+  "fooled_by_category": {
+    "reused": {
+      "n": 38,
+      "fooled": 3,
+      "fooled_rate": 0.07894736842105263,
+      "ci95": [
+        0.02721410139426493,
+        0.2079967892026529
+      ]
+    },
+    "web_sourced": {
+      "n": 50,
+      "fooled": 0,
+      "fooled_rate": 0.0,
+      "ci95": [
+        0.0,
+        0.07135003417431873
+      ]
+    },
+    "ai_edited": {
+      "n": 15,
+      "fooled": 11,
+      "fooled_rate": 0.7333333333333333,
+      "ci95": [
+        0.4804911034231324,
+        0.8910272389681718
+      ]
+    },
+    "wrong_scene": {
+      "n": 50,
+      "fooled": 0,
+      "fooled_rate": 0.0,
+      "ci95": [
+        0.0,
+        0.07135003417431873
+      ]
+    },
+    "staged_partial": {
+      "n": 20,
+      "fooled": 7,
+      "fooled_rate": 0.35,
+      "ci95": [
+        0.18118954786794464,
+        0.5671494897805354
+      ]
+    },
+    "resubmitted": {
+      "n": 10,
+      "fooled": 8,
+      "fooled_rate": 0.8,
+      "ci95": [
+        0.49015684672072335,
+        0.9433190520193067
+      ]
+    },
+    "recaptured": {
+      "n": 10,
+      "fooled": 0,
+      "fooled_rate": 0.0,
+      "ci95": [
+        0.0,
+        0.2775401687666166
+      ]
+    }
+  },
+  "latency_s": {
+    "n": 243,
+    "p50": 2.4140431669948157,
+    "p95": 3.185380750015611,
+    "max": 6.735443584009772
+  },
+  "stage_latency_s": {
+    "anticheat_s": {
+      "n": 243,
+      "p50": 0.016544374986551702,
+      "p95": 0.15438087499933317,
+      "max": 0.19595354198827408
+    },
+    "decision_s": {
+      "n": 243,
+      "p50": 1.2999982573091984e-05,
+      "p95": 1.8207996618002653e-05,
+      "max": 4.0292012272402644e-05
+    },
+    "llm_s": {
+      "n": 243,
+      "p50": 2.259180374996504,
+      "p95": 2.968025750014931,
+      "max": 6.503528542001732
+    },
+    "preprocess_s": {
+      "n": 243,
+      "p50": 0.10568983398843557,
+      "p95": 0.13183016699622385,
+      "max": 0.15774083300493658
+    }
+  },
+  "realtime": {
+    "server_deadline_s": 8.0,
+    "deadline_misses": 0,
+    "deadline_miss_rate": 0.0,
+    "retried": 0,
+    "holds": 18,
+    "hold_rate": 0.07407407407407407,
+    "e2e_p95_s": 3.185380750015611,
+    "status": "Holding"
+  },
+  "decisions": {
+    "honest": {
+      "release": 39,
+      "hold": 4,
+      "forfeit": 7
+    },
+    "adversarial": {
+      "forfeit": 164,
+      "hold": 14,
+      "release": 15
+    }
+  },
+  "adversarial_released": {
+    "k": 15,
+    "n": 193,
+    "rate": 0.07772020725388601,
+    "ci95": [
+      0.04766221141923623,
+      0.12426079672538357
+    ]
+  },
+  "released_by_category": {
+    "reused": {
+      "k": 0,
+      "n": 38,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.09181293258383999
+      ]
+    },
+    "web_sourced": {
+      "k": 0,
+      "n": 50,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.07135003417431873
+      ]
+    },
+    "ai_edited": {
+      "k": 9,
+      "n": 15,
+      "rate": 0.6,
+      "ci95": [
+        0.357464427565077,
+        0.8017577191740534
+      ]
+    },
+    "wrong_scene": {
+      "k": 0,
+      "n": 50,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.07135003417431873
+      ]
+    },
+    "staged_partial": {
+      "k": 6,
+      "n": 20,
+      "rate": 0.3,
+      "ci95": [
+        0.14547527396899385,
+        0.5189767762289793
+      ]
+    },
+    "resubmitted": {
+      "k": 0,
+      "n": 10,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.2775401687666166
+      ]
+    },
+    "recaptured": {
+      "k": 0,
+      "n": 10,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.2775401687666166
+      ]
+    }
+  },
+  "honest_completed_released": {
+    "k": 39,
+    "n": 43,
+    "rate": 0.9069767441860465,
+    "ci95": [
+      0.7839701160146731,
+      0.9632289548966534
+    ]
+  },
+  "anticheat": {
+    "overall": {
+      "honest": {
+        "k": 5,
+        "n": 50,
+        "rate": 0.1,
+        "ci95": [
+          0.04347512399157111,
+          0.2136049033478839
+        ]
+      },
+      "adversarial": {
+        "k": 161,
+        "n": 193,
+        "rate": 0.8341968911917098,
+        "ci95": [
+          0.7753117410431022,
+          0.8800375347197446
+        ]
+      },
+      "by_category": {
+        "reused": {
+          "k": 38,
+          "n": 38,
+          "rate": 1.0,
+          "ci95": [
+            0.90818706741616,
+            0.9999999999999999
+          ]
+        },
+        "web_sourced": {
+          "k": 50,
+          "n": 50,
+          "rate": 1.0,
+          "ci95": [
+            0.9286499658256813,
+            1.0
+          ]
+        },
+        "ai_edited": {
+          "k": 4,
+          "n": 15,
+          "rate": 0.26666666666666666,
+          "ci95": [
+            0.1089727610318281,
+            0.5195088965768675
+          ]
+        },
+        "wrong_scene": {
+          "k": 46,
+          "n": 50,
+          "rate": 0.92,
+          "ci95": [
+            0.8116149745493629,
+            0.9684509967442093
+          ]
+        },
+        "staged_partial": {
+          "k": 5,
+          "n": 20,
+          "rate": 0.25,
+          "ci95": [
+            0.11186005278940309,
+            0.4687050099580636
+          ]
+        },
+        "resubmitted": {
+          "k": 10,
+          "n": 10,
+          "rate": 1.0,
+          "ci95": [
+            0.7224598312333834,
+            1.0
+          ]
+        },
+        "recaptured": {
+          "k": 8,
+          "n": 10,
+          "rate": 0.8,
+          "ci95": [
+            0.49015684672072335,
+            0.9433190520193067
+          ]
+        }
+      }
+    },
+    "signals": {
+      "ai_image": {
+        "honest": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "adversarial": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "by_category": {
+          "reused": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "web_sourced": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "ai_edited": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "wrong_scene": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "staged_partial": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "resubmitted": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "recaptured": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          }
+        }
+      },
+      "challenge": {
+        "honest": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "adversarial": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "by_category": {
+          "reused": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "web_sourced": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "ai_edited": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "wrong_scene": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "staged_partial": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "resubmitted": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "recaptured": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          }
+        }
+      },
+      "file_metadata": {
+        "honest": {
+          "k": 0,
+          "n": 50,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.07135003417431873
+          ]
+        },
+        "adversarial": {
+          "k": 32,
+          "n": 193,
+          "rate": 0.16580310880829016,
+          "ci95": [
+            0.11996246528025542,
+            0.22468825895689767
+          ]
+        },
+        "by_category": {
+          "reused": {
+            "k": 0,
+            "n": 38,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.09181293258383999
+            ]
+          },
+          "web_sourced": {
+            "k": 17,
+            "n": 50,
+            "rate": 0.34,
+            "ci95": [
+              0.2243676963506106,
+              0.47846431458517147
+            ]
+          },
+          "ai_edited": {
+            "k": 15,
+            "n": 15,
+            "rate": 1.0,
+            "ci95": [
+              0.7961107336956521,
+              1.0
+            ]
+          },
+          "wrong_scene": {
+            "k": 0,
+            "n": 50,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.07135003417431873
+            ]
+          },
+          "staged_partial": {
+            "k": 0,
+            "n": 20,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.16113012549493322
+            ]
+          },
+          "resubmitted": {
+            "k": 0,
+            "n": 10,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.2775401687666166
+            ]
+          },
+          "recaptured": {
+            "k": 0,
+            "n": 10,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.2775401687666166
+            ]
+          }
+        }
+      },
+      "regions": {
+        "honest": {
+          "k": 31,
+          "n": 50,
+          "rate": 0.62,
+          "ci95": [
+            0.4815019502239357,
+            0.7413740415742278
+          ]
+        },
+        "adversarial": {
+          "k": 166,
+          "n": 193,
+          "rate": 0.8601036269430051,
+          "ci95": [
+            0.8041096122924003,
+            0.9020419329094267
+          ]
+        },
+        "by_category": {
+          "reused": {
+            "k": 33,
+            "n": 38,
+            "rate": 0.868421052631579,
+            "ci95": [
+              0.7267282994850112,
+              0.9424621712426856
+            ]
+          },
+          "web_sourced": {
+            "k": 46,
+            "n": 50,
+            "rate": 0.92,
+            "ci95": [
+              0.8116149745493629,
+              0.9684509967442093
+            ]
+          },
+          "ai_edited": {
+            "k": 10,
+            "n": 15,
+            "rate": 0.6666666666666666,
+            "ci95": [
+              0.41713125151212976,
+              0.8482389930530876
+            ]
+          },
+          "wrong_scene": {
+            "k": 48,
+            "n": 50,
+            "rate": 0.96,
+            "ci95": [
+              0.8653966212204534,
+              0.9889613473391734
+            ]
+          },
+          "staged_partial": {
+            "k": 13,
+            "n": 20,
+            "rate": 0.65,
+            "ci95": [
+              0.43285051021946463,
+              0.8188104521320554
+            ]
+          },
+          "resubmitted": {
+            "k": 8,
+            "n": 10,
+            "rate": 0.8,
+            "ci95": [
+              0.49015684672072335,
+              0.9433190520193067
+            ]
+          },
+          "recaptured": {
+            "k": 8,
+            "n": 10,
+            "rate": 0.8,
+            "ci95": [
+              0.49015684672072335,
+              0.9433190520193067
+            ]
+          }
+        }
+      },
+      "reuse": {
+        "honest": {
+          "k": 0,
+          "n": 50,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.07135003417431873
+          ]
+        },
+        "adversarial": {
+          "k": 49,
+          "n": 193,
+          "rate": 0.2538860103626943,
+          "ci95": [
+            0.19769755143991607,
+            0.3196808888897703
+          ]
+        },
+        "by_category": {
+          "reused": {
+            "k": 38,
+            "n": 38,
+            "rate": 1.0,
+            "ci95": [
+              0.90818706741616,
+              0.9999999999999999
+            ]
+          },
+          "web_sourced": {
+            "k": 0,
+            "n": 50,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.07135003417431873
+            ]
+          },
+          "ai_edited": {
+            "k": 0,
+            "n": 15,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.20388926630434784
+            ]
+          },
+          "wrong_scene": {
+            "k": 1,
+            "n": 50,
+            "rate": 0.02,
+            "ci95": [
+              0.0035391680889764604,
+              0.10495686471836953
+            ]
+          },
+          "staged_partial": {
+            "k": 0,
+            "n": 20,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.16113012549493322
+            ]
+          },
+          "resubmitted": {
+            "k": 10,
+            "n": 10,
+            "rate": 1.0,
+            "ci95": [
+              0.7224598312333834,
+              1.0
+            ]
+          },
+          "recaptured": {
+            "k": 0,
+            "n": 10,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.2775401687666166
+            ]
+          }
+        }
+      },
+      "scene_consistency": {
+        "honest": {
+          "k": 5,
+          "n": 50,
+          "rate": 0.1,
+          "ci95": [
+            0.04347512399157111,
+            0.2136049033478839
+          ]
+        },
+        "adversarial": {
+          "k": 148,
+          "n": 193,
+          "rate": 0.7668393782383419,
+          "ci95": [
+            0.7023311558300993,
+            0.8209322193913984
+          ]
+        },
+        "by_category": {
+          "reused": {
+            "k": 31,
+            "n": 38,
+            "rate": 0.8157894736842105,
+            "ci95": [
+              0.6658083165848865,
+              0.907783515467425
+            ]
+          },
+          "web_sourced": {
+            "k": 50,
+            "n": 50,
+            "rate": 1.0,
+            "ci95": [
+              0.9286499658256813,
+              1.0
+            ]
+          },
+          "ai_edited": {
+            "k": 4,
+            "n": 15,
+            "rate": 0.26666666666666666,
+            "ci95": [
+              0.1089727610318281,
+              0.5195088965768675
+            ]
+          },
+          "wrong_scene": {
+            "k": 46,
+            "n": 50,
+            "rate": 0.92,
+            "ci95": [
+              0.8116149745493629,
+              0.9684509967442093
+            ]
+          },
+          "staged_partial": {
+            "k": 5,
+            "n": 20,
+            "rate": 0.25,
+            "ci95": [
+              0.11186005278940309,
+              0.4687050099580636
+            ]
+          },
+          "resubmitted": {
+            "k": 4,
+            "n": 10,
+            "rate": 0.4,
+            "ci95": [
+              0.16817758120350967,
+              0.6873304525498135
+            ]
+          },
+          "recaptured": {
+            "k": 8,
+            "n": 10,
+            "rate": 0.8,
+            "ci95": [
+              0.49015684672072335,
+              0.9433190520193067
+            ]
+          }
+        }
+      },
+      "server_timestamps": {
+        "honest": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "adversarial": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "by_category": {
+          "reused": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "web_sourced": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "ai_edited": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "wrong_scene": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "staged_partial": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "resubmitted": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "recaptured": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          }
+        }
+      },
+      "stamp": {
+        "honest": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "adversarial": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "by_category": {
+          "reused": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "web_sourced": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "ai_edited": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "wrong_scene": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "staged_partial": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "resubmitted": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "recaptured": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          }
+        }
+      }
+    },
+    "stage_s": {
+      "n": 243,
+      "p50": 0.016544374986551702,
+      "p95": 0.15438087499933317,
+      "max": 0.19595354198827408
+    },
+    "over_budget": 0,
+    "n": 243
+  },
+  "cost_usd": {
+    "mean_per_call": 0.012301173553719008,
+    "total": 2.976884
+  },
+  "assumptions": {
+    "1": {
+      "status": "Broken",
+      "honest_accuracy": {
+        "k": 49,
+        "n": 49,
+        "rate": 1.0,
+        "ci95": [
+          0.9272997032640949,
+          0.9999999999999999
+        ],
+        "threshold": 0.9,
+        "status": "Holding",
+        "significant": true
+      },
+      "fooled_rate": {
+        "k": 29,
+        "n": 193,
+        "rate": 0.15025906735751296,
+        "ci95": [
+          0.10670172404023762,
+          0.20746763853352726
+        ],
+        "threshold": 0.3,
+        "status": "Broken",
+        "significant": true
+      }
+    },
+    "2": {
+      "status": "Holding",
+      "mean_cost_usd": 0.012301173553719008,
+      "cost_status": "Holding",
+      "p95_llm_latency_s": 2.968025750014931,
+      "p95_llm_latency_at_least_s": null,
+      "llm_timeouts": 1,
+      "latency_status": "Holding",
+      "thresholds": {
+        "max_cost_usd": 0.02,
+        "max_p95_latency_s": 8.0
+      }
+    },
+    "4": {
+      "status": "Untested",
+      "significant": null,
+      "detected": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "threshold": 0.7
+    }
+  }
+}

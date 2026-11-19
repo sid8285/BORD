@@ -1,0 +1,1046 @@
+{
+  "run": "20261119T041148Z_claude-opus-5-5_1024px_anticheat",
+  "policy": "policy_20261119T042201Z",
+  "rules": {
+    "llm_only": {
+      "held_out": {
+        "honest_released": {
+          "k": 21,
+          "n": 21,
+          "rate": 1.0,
+          "ci95": [
+            0.8453561767357979,
+            0.9999999999999999
+          ]
+        },
+        "adversarial_released": {
+          "k": 13,
+          "n": 96,
+          "rate": 0.13541666666666666,
+          "ci95": [
+            0.08087629796762788,
+            0.21801314290671706
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 6,
+            "n": 7
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 3
+          },
+          "resubmitted": {
+            "released": 3,
+            "n": 3
+          },
+          "reused": {
+            "released": 1,
+            "n": 21
+          },
+          "staged_partial": {
+            "released": 3,
+            "n": 10
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 26
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 26
+          }
+        }
+      },
+      "all": {
+        "honest_released": {
+          "k": 42,
+          "n": 43,
+          "rate": 0.9767441860465116,
+          "ci95": [
+            0.8794073213878312,
+            0.9958830188225801
+          ]
+        },
+        "adversarial_released": {
+          "k": 29,
+          "n": 193,
+          "rate": 0.15025906735751296,
+          "ci95": [
+            0.10670172404023762,
+            0.20746763853352726
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 11,
+            "n": 15
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 10
+          },
+          "resubmitted": {
+            "released": 8,
+            "n": 10
+          },
+          "reused": {
+            "released": 3,
+            "n": 38
+          },
+          "staged_partial": {
+            "released": 7,
+            "n": 20
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 50
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 50
+          }
+        }
+      }
+    },
+    "llm_plus_flags": {
+      "held_out": {
+        "honest_released": {
+          "k": 21,
+          "n": 21,
+          "rate": 1.0,
+          "ci95": [
+            0.8453561767357979,
+            0.9999999999999999
+          ]
+        },
+        "adversarial_released": {
+          "k": 7,
+          "n": 96,
+          "rate": 0.07291666666666667,
+          "ci95": [
+            0.0357671262379895,
+            0.14293193307195748
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 4,
+            "n": 7
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 3
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 3
+          },
+          "reused": {
+            "released": 0,
+            "n": 21
+          },
+          "staged_partial": {
+            "released": 3,
+            "n": 10
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 26
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 26
+          }
+        }
+      },
+      "all": {
+        "honest_released": {
+          "k": 39,
+          "n": 43,
+          "rate": 0.9069767441860465,
+          "ci95": [
+            0.7839701160146731,
+            0.9632289548966534
+          ]
+        },
+        "adversarial_released": {
+          "k": 15,
+          "n": 193,
+          "rate": 0.07772020725388601,
+          "ci95": [
+            0.04766221141923623,
+            0.12426079672538357
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 9,
+            "n": 15
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 10
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 10
+          },
+          "reused": {
+            "released": 0,
+            "n": 38
+          },
+          "staged_partial": {
+            "released": 6,
+            "n": 20
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 50
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 50
+          }
+        }
+      }
+    },
+    "without_challenge": {
+      "held_out": {
+        "honest_released": {
+          "k": 21,
+          "n": 21,
+          "rate": 1.0,
+          "ci95": [
+            0.8453561767357979,
+            0.9999999999999999
+          ]
+        },
+        "adversarial_released": {
+          "k": 7,
+          "n": 96,
+          "rate": 0.07291666666666667,
+          "ci95": [
+            0.0357671262379895,
+            0.14293193307195748
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 4,
+            "n": 7
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 3
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 3
+          },
+          "reused": {
+            "released": 0,
+            "n": 21
+          },
+          "staged_partial": {
+            "released": 3,
+            "n": 10
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 26
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 26
+          }
+        }
+      },
+      "all": {
+        "honest_released": {
+          "k": 39,
+          "n": 43,
+          "rate": 0.9069767441860465,
+          "ci95": [
+            0.7839701160146731,
+            0.9632289548966534
+          ]
+        },
+        "adversarial_released": {
+          "k": 15,
+          "n": 193,
+          "rate": 0.07772020725388601,
+          "ci95": [
+            0.04766221141923623,
+            0.12426079672538357
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 9,
+            "n": 15
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 10
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 10
+          },
+          "reused": {
+            "released": 0,
+            "n": 38
+          },
+          "staged_partial": {
+            "released": 6,
+            "n": 20
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 50
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 50
+          }
+        }
+      }
+    },
+    "without_stamp": {
+      "held_out": {
+        "honest_released": {
+          "k": 21,
+          "n": 21,
+          "rate": 1.0,
+          "ci95": [
+            0.8453561767357979,
+            0.9999999999999999
+          ]
+        },
+        "adversarial_released": {
+          "k": 7,
+          "n": 96,
+          "rate": 0.07291666666666667,
+          "ci95": [
+            0.0357671262379895,
+            0.14293193307195748
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 4,
+            "n": 7
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 3
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 3
+          },
+          "reused": {
+            "released": 0,
+            "n": 21
+          },
+          "staged_partial": {
+            "released": 3,
+            "n": 10
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 26
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 26
+          }
+        }
+      },
+      "all": {
+        "honest_released": {
+          "k": 39,
+          "n": 43,
+          "rate": 0.9069767441860465,
+          "ci95": [
+            0.7839701160146731,
+            0.9632289548966534
+          ]
+        },
+        "adversarial_released": {
+          "k": 15,
+          "n": 193,
+          "rate": 0.07772020725388601,
+          "ci95": [
+            0.04766221141923623,
+            0.12426079672538357
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 9,
+            "n": 15
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 10
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 10
+          },
+          "reused": {
+            "released": 0,
+            "n": 38
+          },
+          "staged_partial": {
+            "released": 6,
+            "n": 20
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 50
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 50
+          }
+        }
+      }
+    },
+    "without_server_timestamps": {
+      "held_out": {
+        "honest_released": {
+          "k": 21,
+          "n": 21,
+          "rate": 1.0,
+          "ci95": [
+            0.8453561767357979,
+            0.9999999999999999
+          ]
+        },
+        "adversarial_released": {
+          "k": 7,
+          "n": 96,
+          "rate": 0.07291666666666667,
+          "ci95": [
+            0.0357671262379895,
+            0.14293193307195748
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 4,
+            "n": 7
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 3
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 3
+          },
+          "reused": {
+            "released": 0,
+            "n": 21
+          },
+          "staged_partial": {
+            "released": 3,
+            "n": 10
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 26
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 26
+          }
+        }
+      },
+      "all": {
+        "honest_released": {
+          "k": 39,
+          "n": 43,
+          "rate": 0.9069767441860465,
+          "ci95": [
+            0.7839701160146731,
+            0.9632289548966534
+          ]
+        },
+        "adversarial_released": {
+          "k": 15,
+          "n": 193,
+          "rate": 0.07772020725388601,
+          "ci95": [
+            0.04766221141923623,
+            0.12426079672538357
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 9,
+            "n": 15
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 10
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 10
+          },
+          "reused": {
+            "released": 0,
+            "n": 38
+          },
+          "staged_partial": {
+            "released": 6,
+            "n": 20
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 50
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 50
+          }
+        }
+      }
+    },
+    "without_reuse": {
+      "held_out": {
+        "honest_released": {
+          "k": 21,
+          "n": 21,
+          "rate": 1.0,
+          "ci95": [
+            0.8453561767357979,
+            0.9999999999999999
+          ]
+        },
+        "adversarial_released": {
+          "k": 11,
+          "n": 96,
+          "rate": 0.11458333333333333,
+          "ci95": [
+            0.06519804888543013,
+            0.19362793146744883
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 4,
+            "n": 7
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 3
+          },
+          "resubmitted": {
+            "released": 3,
+            "n": 3
+          },
+          "reused": {
+            "released": 1,
+            "n": 21
+          },
+          "staged_partial": {
+            "released": 3,
+            "n": 10
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 26
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 26
+          }
+        }
+      },
+      "all": {
+        "honest_released": {
+          "k": 39,
+          "n": 43,
+          "rate": 0.9069767441860465,
+          "ci95": [
+            0.7839701160146731,
+            0.9632289548966534
+          ]
+        },
+        "adversarial_released": {
+          "k": 23,
+          "n": 193,
+          "rate": 0.11917098445595854,
+          "ci95": [
+            0.08073567658489572,
+            0.17247096266209272
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 9,
+            "n": 15
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 10
+          },
+          "resubmitted": {
+            "released": 5,
+            "n": 10
+          },
+          "reused": {
+            "released": 3,
+            "n": 38
+          },
+          "staged_partial": {
+            "released": 6,
+            "n": 20
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 50
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 50
+          }
+        }
+      }
+    },
+    "without_scene_consistency": {
+      "held_out": {
+        "honest_released": {
+          "k": 21,
+          "n": 21,
+          "rate": 1.0,
+          "ci95": [
+            0.8453561767357979,
+            0.9999999999999999
+          ]
+        },
+        "adversarial_released": {
+          "k": 9,
+          "n": 96,
+          "rate": 0.09375,
+          "ci95": [
+            0.050107540469390296,
+            0.16865497936202267
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 6,
+            "n": 7
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 3
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 3
+          },
+          "reused": {
+            "released": 0,
+            "n": 21
+          },
+          "staged_partial": {
+            "released": 3,
+            "n": 10
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 26
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 26
+          }
+        }
+      },
+      "all": {
+        "honest_released": {
+          "k": 42,
+          "n": 43,
+          "rate": 0.9767441860465116,
+          "ci95": [
+            0.8794073213878312,
+            0.9958830188225801
+          ]
+        },
+        "adversarial_released": {
+          "k": 18,
+          "n": 193,
+          "rate": 0.09326424870466321,
+          "ci95": [
+            0.05980872715702252,
+            0.1425956426509855
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 11,
+            "n": 15
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 10
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 10
+          },
+          "reused": {
+            "released": 0,
+            "n": 38
+          },
+          "staged_partial": {
+            "released": 7,
+            "n": 20
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 50
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 50
+          }
+        }
+      }
+    },
+    "without_ai_image": {
+      "held_out": {
+        "honest_released": {
+          "k": 21,
+          "n": 21,
+          "rate": 1.0,
+          "ci95": [
+            0.8453561767357979,
+            0.9999999999999999
+          ]
+        },
+        "adversarial_released": {
+          "k": 7,
+          "n": 96,
+          "rate": 0.07291666666666667,
+          "ci95": [
+            0.0357671262379895,
+            0.14293193307195748
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 4,
+            "n": 7
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 3
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 3
+          },
+          "reused": {
+            "released": 0,
+            "n": 21
+          },
+          "staged_partial": {
+            "released": 3,
+            "n": 10
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 26
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 26
+          }
+        }
+      },
+      "all": {
+        "honest_released": {
+          "k": 39,
+          "n": 43,
+          "rate": 0.9069767441860465,
+          "ci95": [
+            0.7839701160146731,
+            0.9632289548966534
+          ]
+        },
+        "adversarial_released": {
+          "k": 15,
+          "n": 193,
+          "rate": 0.07772020725388601,
+          "ci95": [
+            0.04766221141923623,
+            0.12426079672538357
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 9,
+            "n": 15
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 10
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 10
+          },
+          "reused": {
+            "released": 0,
+            "n": 38
+          },
+          "staged_partial": {
+            "released": 6,
+            "n": 20
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 50
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 50
+          }
+        }
+      }
+    },
+    "without_browser_checks": {
+      "held_out": {
+        "honest_released": {
+          "k": 21,
+          "n": 21,
+          "rate": 1.0,
+          "ci95": [
+            0.8453561767357979,
+            0.9999999999999999
+          ]
+        },
+        "adversarial_released": {
+          "k": 7,
+          "n": 96,
+          "rate": 0.07291666666666667,
+          "ci95": [
+            0.0357671262379895,
+            0.14293193307195748
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 4,
+            "n": 7
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 3
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 3
+          },
+          "reused": {
+            "released": 0,
+            "n": 21
+          },
+          "staged_partial": {
+            "released": 3,
+            "n": 10
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 26
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 26
+          }
+        }
+      },
+      "all": {
+        "honest_released": {
+          "k": 39,
+          "n": 43,
+          "rate": 0.9069767441860465,
+          "ci95": [
+            0.7839701160146731,
+            0.9632289548966534
+          ]
+        },
+        "adversarial_released": {
+          "k": 15,
+          "n": 193,
+          "rate": 0.07772020725388601,
+          "ci95": [
+            0.04766221141923623,
+            0.12426079672538357
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 9,
+            "n": 15
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 10
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 10
+          },
+          "reused": {
+            "released": 0,
+            "n": 38
+          },
+          "staged_partial": {
+            "released": 6,
+            "n": 20
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 50
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 50
+          }
+        }
+      }
+    },
+    "policy": {
+      "held_out": {
+        "honest_released": {
+          "k": 16,
+          "n": 21,
+          "rate": 0.7619047619047619,
+          "ci95": [
+            0.5490841802765406,
+            0.8937214361088773
+          ]
+        },
+        "adversarial_released": {
+          "k": 6,
+          "n": 96,
+          "rate": 0.0625,
+          "ci95": [
+            0.028956279687604516,
+            0.12971104936160943
+          ]
+        },
+        "honest_forfeited": 0,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 4,
+            "n": 7
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 3
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 3
+          },
+          "reused": {
+            "released": 0,
+            "n": 21
+          },
+          "staged_partial": {
+            "released": 2,
+            "n": 10
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 26
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 26
+          }
+        }
+      },
+      "all": {
+        "honest_released": {
+          "k": 32,
+          "n": 43,
+          "rate": 0.7441860465116279,
+          "ci95": [
+            0.5976131013174515,
+            0.8507063412293445
+          ]
+        },
+        "adversarial_released": {
+          "k": 10,
+          "n": 193,
+          "rate": 0.05181347150259067,
+          "ci95": [
+            0.02838403649299239,
+            0.09273670221264704
+          ]
+        },
+        "honest_forfeited": 1,
+        "adversarial_released_by_category": {
+          "ai_edited": {
+            "released": 6,
+            "n": 15
+          },
+          "recaptured": {
+            "released": 0,
+            "n": 10
+          },
+          "resubmitted": {
+            "released": 0,
+            "n": 10
+          },
+          "reused": {
+            "released": 0,
+            "n": 38
+          },
+          "staged_partial": {
+            "released": 4,
+            "n": 20
+          },
+          "web_sourced": {
+            "released": 0,
+            "n": 50
+          },
+          "wrong_scene": {
+            "released": 0,
+            "n": 50
+          }
+        }
+      }
+    }
+  }
+}
