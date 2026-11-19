@@ -64,7 +64,7 @@ verdict model, Stripe and the clock are faked.
 python -m bord.verify_outputs
 ```
 
-Expected output: one `[PASS]` line per committed result, then `9/9 checks passed`, and exit code 0.
+Expected output: one `[PASS]` line per committed result, then `22/22 checks passed`, and exit code 0.
 Each line recomputes one result from committed inputs and compares it with the committed file
 (floats to 1e-9, counts exactly):
 
