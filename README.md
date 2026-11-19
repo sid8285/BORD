@@ -11,7 +11,8 @@ prove (multi-view, time-spread); calibrated thresholds before money moves; and a
 
 CS 4220/6235 Real Time Embedded Systems, Fall 2026, Group 34 (solo). What each checkpoint added is in
 [docs/checkpoint_history.md](docs/checkpoint_history.md); the assumption register is
-[docs/assumptions.md](docs/assumptions.md).
+[docs/assumptions.md](docs/assumptions.md), and the Checkpoint 5 results are in
+[docs/results_cp5.md](docs/results_cp5.md).
 
 Every number in the reports is computed by Python from committed inputs. The LLM verdicts were made
 once by paid API calls and are committed as `results/<run>/predictions.jsonl`, so the whole
@@ -54,7 +55,7 @@ Every later command runs from `backend/` with the virtual environment active.
 python -m pytest -q
 ```
 
-Expected last line: `193 passed` followed by the time (about 3 s). The tests are offline: the
+Expected last line: `195 passed` followed by the time (about 3 s). The tests are offline: the
 verdict model, Stripe and the clock are faked.
 
 ### Step 2. Recompute every committed result
@@ -71,6 +72,9 @@ Each line recomputes one result from committed inputs and compares it with the c
   latency, decisions, cost, assumption statuses) from its `predictions.jsonl`;
 - `task run <id>`: the Assumption 6 block of a multi-view / time-spread run from its `tasks.jsonl`;
 - `policy <id>`: the calibrated policy refitted from the runs it names, with its held-out counts;
+- `ablation <id>`: every decision rule replayed on the run it names;
+- `check-in scene <id>`: the time-spread check-in similarity analysis;
+- `phone latency <id>`: the phone timing summary from `data/latency_reports.jsonl`;
 - `GPS check <id>`: every committed photo still has its recorded SHA-256 and no GPS tags.
 
 A `[FAIL]` line names the first value that differs, for example
@@ -92,31 +96,51 @@ model), matching row 1 of the [register](docs/assumptions.md). Step 2 has alread
 Each one re-creates a result with a live model, Stripe or a phone. A re-run of an LLM will not give
 the same text, so for each we say what it must still satisfy.
 
-**Re-run an evaluation with Claude** (Assumptions 1, 2, 7; needs `ANTHROPIC_API_KEY`, about $2):
+**Re-run the full evaluation with Claude** (Assumptions 1 and 2; needs `ANTHROPIC_API_KEY`, about $3):
 
 ```bash
-python -m bord.evaluate --manifest ../data/manifest.csv --out ../results --provider anthropic --anticheat
+python -m bord.evaluate --manifest ../data/manifest.csv --out ../results --provider anthropic --anticheat --max-image-side 1024
 ```
 
-Writes a new `results/<UTC stamp>_claude-opus-5-5_anticheat/`. A match: honest accuracy within the
+Add `--second-call` for the per-region second call (about $5), and use
+`--manifest ../data/manifest_staged_cp4.csv` for the 40-row staged-partial set of Assumption 7.
+
+Writes a new `results/<UTC stamp>_claude-opus-5-5_1024px_anticheat/`. A match: honest accuracy within the
 committed run's 95% interval, every resubmitted attack still held by the reuse check (that part is
 deterministic), and `python -m bord.verify_outputs` still passing, now with one more line.
 
 **Calibrate the release / forfeit / request-more policy** (offline, from committed runs):
 
 ```bash
-python -m bord.calibrate --runs ../results/20261026T022525Z_claude-opus-5-5_anticheat ../results/20261109T002513Z_claude-opus-5-5_anticheat --out ../results
+python -m bord.calibrate --runs ../results/20261119T041148Z_claude-opus-5-5_1024px_anticheat --out ../results
 ```
 
-Prints `policy: lower <l>, upper <u>, separated <bool> -> ../results/policy_<stamp>`. The split, the
+Prints `policy: lower 0.31, upper 0.56, separated False -> ../results/policy_<stamp>`. The split, the
 fit and the thresholds are deterministic, so the same runs give the same `policy.json`;
 `verify_outputs` refits each committed policy to check exactly that.
 
-**Multi-view and time-spread tasks** (Assumption 6; needs `ANTHROPIC_API_KEY`):
+**Multi-view and time-spread tasks** (Assumption 6; needs `ANTHROPIC_API_KEY`, about $4.50):
 
 ```bash
-python -m bord.task_eval run --data ../data --out ../results --provider anthropic
+python -m bord.task_eval run --data ../data ../data/collected --out ../results --provider anthropic --attacks
 ```
+
+Replays the 20 + 20 honest tasks (the CP4 camera pilots and the app-collected ones; `excluded.json`
+lists the one botched attempt) with the time-spread presence verdict, plus 40 swapped check-in
+attacks. A match: the deterministic parts (check-ins in their windows, the check-in scene cut) give
+the same task checks as `results/tasks_20261119T040046Z_claude-opus-5-5/tasks.jsonl`, and the
+false-hold counts land inside its 95% intervals. Without a key, `--provider none` runs the checks
+alone in a few seconds.
+
+**Ablation of the decision rules** (offline):
+
+```bash
+python -m bord.ablation --run ../results/20261119T041148Z_claude-opus-5-5_1024px_anticheat --policy ../results/policy_20261119T042201Z/policy.json --out ../results
+```
+
+Prints, for the verdict alone, the flag rule, the flag rule without each signal and the policy, how
+many honest pairs and attacks each releases; deterministic, so it matches
+`results/ablation_20261119T042228Z/summary.json`.
 
 **Cost per call by model and image size** (Assumption 2; offline estimate, then a paid check):
 

@@ -141,3 +141,22 @@ tunnel to the laptop.
 
 Uploads happen at capture time, before the submit tap, so they are not on the verdict path; the
 upload budget was written per pair and is missed for 4-photo tasks over the tunnel.
+
+## The deployed setup on the full manifest (second call on)
+
+`results/20261119T042153Z_claude-opus-5-5_1024px_anticheat_second/summary.json`: the same 243 rows
+at 1024 px with the per-region second call. The second call ran on the 72 rows whose first verdict
+was "completed" and overturned 2 of them.
+
+| Measure | Without second call | With second call |
+|---|---|---|
+| Attacks released | 15/193 | 14/193 |
+| ... staged-partial | 6/20 | 5/20 |
+| Honest completed released | 39/43 | 39/43 |
+| Cost per pair | $0.0123 | $0.0160 |
+| LLM p95 (first call) | 2.97 s | 2.88 s |
+| Server time p95 (both calls) | 3.19 s | 5.73 s |
+| LLM timeouts | 1 | 2 |
+
+With both calls the pair still costs under $0.02 and the server stays inside its 8 s deadline at
+p95, so the deployed setup meets Assumption 2 as well.
