@@ -1,0 +1,70 @@
+{
+  "n_reports": 31,
+  "overall": {
+    "checks_ms": {
+      "n": 31,
+      "p50": 391.0,
+      "p95": 419.0,
+      "max": 589.0,
+      "budget_ms": 1000.0,
+      "over_budget": 0,
+      "p95_within_budget": true,
+      "enough_reports": true
+    },
+    "upload_ms": {
+      "n": 31,
+      "p50": 675.0,
+      "p95": 4016.0,
+      "max": 9942.0,
+      "budget_ms": 1000.0,
+      "over_budget": 11,
+      "p95_within_budget": false,
+      "enough_reports": true
+    },
+    "verdict_ms": {
+      "n": 31,
+      "p50": 5490.0,
+      "p95": 8241.0,
+      "max": 9759.0,
+      "budget_ms": 10000.0,
+      "over_budget": 0,
+      "p95_within_budget": true,
+      "enough_reports": true
+    }
+  },
+  "by_connection": {
+    "unknown": {
+      "checks_ms": {
+        "n": 31,
+        "p50": 391.0,
+        "p95": 419.0,
+        "max": 589.0,
+        "budget_ms": 1000.0,
+        "over_budget": 0,
+        "p95_within_budget": true,
+        "enough_reports": true
+      },
+      "upload_ms": {
+        "n": 31,
+        "p50": 675.0,
+        "p95": 4016.0,
+        "max": 9942.0,
+        "budget_ms": 1000.0,
+        "over_budget": 11,
+        "p95_within_budget": false,
+        "enough_reports": true
+      },
+      "verdict_ms": {
+        "n": 31,
+        "p50": 5490.0,
+        "p95": 8241.0,
+        "max": 9759.0,
+        "budget_ms": 10000.0,
+        "over_budget": 0,
+        "p95_within_budget": true,
+        "enough_reports": true
+      }
+    }
+  },
+  "assumption_note": "end-to-end p95 8241 ms against 10000 ms on 31 phone submissions"
+}
