@@ -187,6 +187,56 @@ def summarize(records: list[dict]) -> dict:
     return out
 
 
+def swapped_checkin_attacks(rows: list[tuple[Path, dict]]) -> list[tuple[Path, dict]]:
+    """Checkpoint 5: two attacks per honest time-spread session, keeping its own start and end
+    photos and timing but replacing its check-ins with another session's:
+
+    - ``swapped_far``: from the session whose start photo looks least like this one (lowest
+      scene similarity), i.e. check-ins taken somewhere else entirely;
+    - ``swapped_near``: from the session whose start photo looks most like this one, usually the
+      same room on another day or another activity, which the pixel check cannot tell apart.
+
+    A release is a fooled verdict. Deterministic."""
+    from .imaging import load_thumb, scene_similarity
+
+    ts = [(d, r) for d, r in rows if r["task_type"] == "time_spread"]
+    starts = [load_thumb(d / r["before"]) for d, r in ts]
+    out = []
+    for i, (d, r) in enumerate(ts):
+        others = [(scene_similarity(starts[i], starts[j])["score"], j) for j in range(len(ts)) if j != i]
+        if not others:
+            break
+        for name, (_, j) in (("swapped_far", min(others)), ("swapped_near", max(others))):
+            out.append((d, _swap(d, r, ts[j], name)))
+    return out
+
+
+def _swap(d: Path, r: dict, other: tuple[Path, dict], name: str) -> dict:
+        d2, r2 = other
+        n = min(len(r["checkins"]), len(r2["checkins"]))
+        attack = {**r, "task_id": f"{r['task_id']}-{name}", "attack": name,
+                  "attack_source": r2["task_id"],
+                  "checkins": [str((d2 / c).resolve().relative_to(d.resolve(), walk_up=True)) for c in r2["checkins"][:n]],
+                  "checkin_offsets": r["checkin_offsets"][:n]}
+        if r.get("source") != "app":
+            # A camera-pilot session matches check-ins by EXIF time; the swapped photos carry the
+            # other session's times, so give them this session's arrival times instead.
+            attack["source"] = "app"
+            start = capture_time(d / r["before"])
+            attack["checkin_offsets"] = [capture_time(d / c) - start for c in r["checkins"][:n]]
+        return attack
+
+
+def summarize_attacks(records: list[dict]) -> dict:
+    rows = [r for r in records if r.get("attack")]
+    by: dict[str, dict] = {}
+    for name in sorted({r["attack"] for r in rows}):
+        sub = [r for r in rows if r["attack"] == name]
+        by[name] = {"released": _proportion(sum(r["decision"] == RELEASE for r in sub), len(sub)),
+                    "forfeited": sum(r["decision"] == FORFEIT for r in sub)}
+    return by
+
+
 def cmd_plan(args) -> int:
     if not MIN_CHECKINS <= args.checkins <= MAX_CHECKINS:
         raise SystemExit(f"--checkins must be {MIN_CHECKINS} to {MAX_CHECKINS}")
@@ -218,6 +268,8 @@ def cmd_run(args) -> int:
                 row = json.loads(line)
                 if row["task_id"] not in excluded:
                     rows.append((data, row))
+    if args.attacks:
+        rows += swapped_checkin_attacks(rows)
     anticheat = AntiCheat()
     presence = None
     if args.provider == "anthropic":
@@ -237,7 +289,8 @@ def cmd_run(args) -> int:
             o = evaluate_task(row, data, pipeline, anticheat, presence)
             rec = {"task_id": row["task_id"], "task_type": row["task_type"], "decision": o.decision,
                    "pair_decisions": o.pair_decisions, "task_check": o.task_check, "reasons": o.reasons,
-                   "cost_usd": o.cost_usd, "source": row.get("source", "camera"), "session": o.session}
+                   "cost_usd": o.cost_usd, "source": row.get("source", "camera"), "session": o.session,
+                   "attack": row.get("attack")}
             records.append(rec)
             fh.write(json.dumps(rec) + "\n")
             print(f"{row['task_id']}: {o.decision} ({o.task_check['detail']})", file=sys.stderr)
@@ -245,7 +298,8 @@ def cmd_run(args) -> int:
                        "host": host_info(), "tasks": len(records),
                        "data": [str(d) for d in args.data], "presence": presence is not None},
                "assumption_6": {"threshold": A6_MAX_FALSE_HOLD, "min_per_type": A6_MIN_PER_TYPE,
-                                **summarize(records)},
+                                **summarize([r for r in records if not r.get("attack")])},
+               "attacks": summarize_attacks(records),
                "cost_usd": sum(r["cost_usd"] for r in records)}
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary["assumption_6"], indent=2))
@@ -266,6 +320,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--data", default=[Path("data")], type=Path, nargs="+",
                    help="folders with a tasks.jsonl (and optionally excluded.json), e.g. ../data ../data/collected")
     r.add_argument("--out", default=Path("results"), type=Path)
+    r.add_argument("--attacks", action="store_true",
+                   help="also run a swapped-check-in attack built from every honest time-spread session")
     r.add_argument("--no-presence", action="store_true",
                    help="judge time-spread sessions by the before/after verdict, as at Checkpoint 4")
     r.add_argument("--provider", choices=["none", "anthropic"], default="none")

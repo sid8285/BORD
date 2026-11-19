@@ -79,11 +79,16 @@ def check_model_run(run: Path) -> str | None:
 
 
 def check_task_run(run: Path) -> str | None:
-    from .task_eval import summarize
+    from .task_eval import summarize, summarize_attacks
 
-    committed = json.loads((run / "summary.json").read_text(encoding="utf-8"))["assumption_6"]
-    fresh = summarize(_jsonl(run / "tasks.jsonl"))
-    return close({k: v for k, v in committed.items() if k not in ("threshold", "min_per_type")}, fresh)
+    full = json.loads((run / "summary.json").read_text(encoding="utf-8"))
+    committed = full["assumption_6"]
+    records = _jsonl(run / "tasks.jsonl")
+    fresh = summarize([r for r in records if not r.get("attack")])
+    d = close({k: v for k, v in committed.items() if k not in ("threshold", "min_per_type")}, fresh)
+    if d or "attacks" not in full:
+        return d
+    return close(full["attacks"], summarize_attacks(records), "attacks")
 
 
 def check_policy(run: Path) -> str | None:
