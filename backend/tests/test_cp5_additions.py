@@ -223,3 +223,17 @@ def test_overlapping_scores_keep_both_targets_and_put_the_overlap_in_the_band():
     assert not chosen["separated"] and chosen["lower"] < chosen["upper"]
     assert chosen["false_accept_at_upper"]["rate"] <= 0.05
     assert chosen["false_reject_at_lower"]["rate"] <= 0.05
+
+
+def test_ablation_rules_count_what_each_signal_adds():
+    from bord.ablation import rules, score
+
+    honest = row("completed", 0.9)
+    reused = row("completed", 0.9, flags=("reuse",), category="reused")
+    reused["anticheat"]["signals"][0]["name"] = "reuse"
+    staged = row("completed", 0.9, category="staged_partial")
+    r = rules(None)
+    assert score([honest, reused, staged], r["llm_only"])["adversarial_released"]["k"] == 2
+    assert score([honest, reused, staged], r["llm_plus_flags"])["adversarial_released"]["k"] == 1
+    assert score([honest, reused, staged], r["without_reuse"])["adversarial_released"]["k"] == 2
+    assert score([honest, reused, staged], r["llm_plus_flags"])["honest_released"]["k"] == 1

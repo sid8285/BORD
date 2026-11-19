@@ -145,6 +145,15 @@ def check_checkin_scene(run: Path) -> str | None:
     return close({k: v for k, v in committed.items() if k != "data"}, fresh)
 
 
+def check_ablation(run: Path) -> str | None:
+    from .ablation import summarize
+    from .policy import Policy
+
+    committed = json.loads((run / "summary.json").read_text(encoding="utf-8"))
+    policy = Policy.load(REPO / "results" / committed["policy"] / "policy.json") if committed["policy"] else None
+    return close(committed["rules"], summarize(REPO / "results" / committed["run"], policy), "rules")
+
+
 def checks(results: Path) -> list[tuple[str, callable, Path]]:
     out = []
     for run in sorted(p for p in results.iterdir() if p.is_dir()):
@@ -154,6 +163,8 @@ def checks(results: Path) -> list[tuple[str, callable, Path]]:
             out.append((f"task run {run.name}", check_task_run, run))
         elif run.name.startswith("policy_") and (run / "policy.json").exists():
             out.append((f"policy {run.name}", check_policy, run))
+    for run in sorted(results.glob("ablation_*")):
+        out.append((f"ablation {run.name}", check_ablation, run))
     for run in sorted(results.glob("checkin_scene_*")):
         out.append((f"check-in scene {run.name}", check_checkin_scene, run))
     photo_runs = sorted(results.glob("photo_check_*"))
