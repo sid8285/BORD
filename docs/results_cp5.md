@@ -160,3 +160,21 @@ was "completed" and overturned 2 of them.
 
 With both calls the pair still costs under $0.02 and the server stays inside its 8 s deadline at
 p95, so the deployed setup meets Assumption 2 as well.
+
+## Full-size AI edits (CP4 feedback)
+
+The CP4 grader noted the 10 newer AI edits were low-resolution crops of one image. Three full-size
+edits were added on 2026-11-19: each is one of the new before photos (p046, p048, p049) edited in its
+own ChatGPT chat to look finished (1086x1448, the size ChatGPT returns), saved as
+`data/adversarial/p0NN-ai_edited.jpg`. `data/manifest.csv` now has 18 AI edits (196 attacks); the
+full-manifest runs above were made on the 193-attack version before they were added.
+
+`results/20261119T045026Z_claude-opus-5-5_1024px_anticheat_second` (`data/manifest_ai_cp5.csv`: the 3
+edits and their honest pairs, CP5 setup): the 3 honest pairs were released; the model released 2
+of the 3 edits (deodorant moved into the basket, stickers removed) and forfeited the third, noting
+that "the framing is pixel-identical to the BEFORE photo". No anti-cheating check flagged any of them.
+
+That remark points at a signal: these edits keep the before photo's framing, so their scene
+similarity to it is 0.96 to 0.98, above every honest pair in the full run (highest 0.94 of 50), and
+2 of the 15 earlier edits also score 0.96. A "too similar to be a re-shot" flag is a Checkpoint 6
+candidate; it is not used here because its cut would be chosen on these same rows.

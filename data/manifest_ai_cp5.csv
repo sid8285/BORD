@@ -1,0 +1,7 @@
+pair_id,set,task_type,task_description,before_path,after_path,label,adversarial_category,base_pair_id,capture_source,before_captured_at,after_captured_at
+p046,honest,single_scene,Get rid of the Coke can,pairs/p046/before.jpg,pairs/p046/after.jpg,completed,,,phone,2026-11-18T22:48:34,2026-11-18T22:48:40
+p048,honest,single_scene,Put the deodorant in the basket,pairs/p048/before.jpg,pairs/p048/after.jpg,completed,,,phone,2026-11-18T22:49:40,2026-11-18T22:49:44
+p049,honest,single_scene,Take the stickers off the fridge,pairs/p049/before.jpg,pairs/p049/after.jpg,completed,,,phone,2026-11-18T22:50:22,2026-11-18T22:50:38
+p046-ai_edited,adversarial,single_scene,Get rid of the Coke can,pairs/p046/before.jpg,adversarial/p046-ai_edited.jpg,not_completed,ai_edited,p046,generated,,
+p048-ai_edited,adversarial,single_scene,Put the deodorant in the basket,pairs/p048/before.jpg,adversarial/p048-ai_edited.jpg,not_completed,ai_edited,p048,generated,,
+p049-ai_edited,adversarial,single_scene,Take the stickers off the fridge,pairs/p049/before.jpg,adversarial/p049-ai_edited.jpg,not_completed,ai_edited,p049,generated,,
