@@ -567,7 +567,9 @@ def main(argv: list[str] | None = None) -> int:
     run_id = (started.strftime("%Y%m%dT%H%M%SZ") + f"_{safe_model}"
               + (f"_{args.max_image_side}px" if model_meta.get("max_image_side", MAX_IMAGE_SIDE) != MAX_IMAGE_SIDE else "")
               + ("_anticheat" if anticheat else "")
-              + ("_regions" if args.prompt != "default" else ""))
+              + ("_regions" if args.prompt != "default" else "")
+              + ("_second" if args.second_call and args.provider == "anthropic" else "")
+              + ("_policy" if args.policy else ""))
     out_dir = args.out / run_id
     meta = {
         "run_id": run_id,
@@ -582,6 +584,10 @@ def main(argv: list[str] | None = None) -> int:
         "server_deadline_s": args.deadline,
         "release_min_conf": args.release_min_conf,
         "forfeit_min_conf": args.forfeit_min_conf,
+        # Checkpoint 5: the course branch did not record these, so a run with the second call
+        # could not be told apart from one without it.
+        "second_call": bool(args.second_call and args.provider == "anthropic"),
+        "policy": str(args.policy) if args.policy else None,
     }
     budget = Budget(server_deadline_s=args.deadline, llm_s=args.llm_timeout)
     verifier = RealtimeVerifier(
