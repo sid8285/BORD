@@ -131,6 +131,15 @@ def check_latency(run: Path) -> str | None:
     return close(committed["summary"] if "summary" in committed else committed, summarize(_jsonl(source)))
 
 
+def check_checkin_scene(run: Path) -> str | None:
+    from .checkin_scene_eval import scores, sessions, summarize
+
+    committed = json.loads((run / "summary.json").read_text(encoding="utf-8"))
+    dirs = [(REPO / "backend" / d).resolve() for d in committed["data"]]
+    fresh = summarize(*scores(sessions(dirs)))
+    return close({k: v for k, v in committed.items() if k != "data"}, fresh)
+
+
 def checks(results: Path) -> list[tuple[str, callable, Path]]:
     out = []
     for run in sorted(p for p in results.iterdir() if p.is_dir()):
@@ -140,6 +149,8 @@ def checks(results: Path) -> list[tuple[str, callable, Path]]:
             out.append((f"task run {run.name}", check_task_run, run))
         elif run.name.startswith("policy_") and (run / "policy.json").exists():
             out.append((f"policy {run.name}", check_policy, run))
+    for run in sorted(results.glob("checkin_scene_*")):
+        out.append((f"check-in scene {run.name}", check_checkin_scene, run))
     photo_runs = sorted(results.glob("photo_check_*"))
     if photo_runs:
         out.append((f"GPS check {photo_runs[-1].name}", check_photos, photo_runs[-1]))
