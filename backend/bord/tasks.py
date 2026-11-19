@@ -43,6 +43,7 @@ MIN_CHECKINS, MAX_CHECKINS = 2, 6
 MIN_SESSION_S, MAX_SESSION_S = 60.0, 4 * 3600.0
 CHECKIN_WINDOW_S = 120.0        # a check-in photo must arrive within this long after it is due
 CHECKIN_MIN_SPACING_S = 30.0    # two check-ins are never scheduled closer together than this
+CHECKIN_LEAD_FRACTION = 0.15    # and the first never falls in the first 15% of the session (CP5)
 
 
 class TaskError(Exception):
@@ -140,11 +141,15 @@ def schedule_checkins(session_s: float, n: int, rng) -> tuple[float, ...]:
         raise TaskError("session_too_short",
                         f"a {session_s:.0f}s session cannot fit {n} check-ins "
                         f"{CHECKIN_MIN_SPACING_S:.0f}s apart with a {CHECKIN_WINDOW_S:.0f}s window")
+    # Checkpoint 5: no check-in in the first CHECKIN_LEAD_FRACTION of the session (at least
+    # CHECKIN_MIN_SPACING_S), as far as the session allows. On the phone a check-in could fall
+    # 3 s after the start photo, which checks nothing the start photo does not already show.
+    lead = min(max(CHECKIN_MIN_SPACING_S, CHECKIN_LEAD_FRACTION * session_s), latest - needed)
     # Spread the slack randomly over the gaps: offsets are the sorted points of a compositions
     # problem, which guarantees the spacing without retries.
-    slack = latest - needed
+    slack = latest - needed - lead
     points = sorted(rng.uniform(0, slack) for _ in range(n))
-    return tuple(round(p + CHECKIN_MIN_SPACING_S * i, 1) for i, p in enumerate(points))
+    return tuple(round(lead + p + CHECKIN_MIN_SPACING_S * i, 1) for i, p in enumerate(points))
 
 
 class TaskStore:
