@@ -1,12 +1,14 @@
 // Camera-only capture helpers. There is deliberately no <input type="file"> anywhere in the app:
 // a photo can only come from a live getUserMedia stream drawn onto a canvas.
 
-export async function openCamera() {
+// `facing` is "environment" (back camera, the default) or "user" (front camera, for photographing
+// yourself at a time-spread check-in).
+export async function openCamera(facing = "environment") {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     throw new Error("This browser cannot open the camera (needs https or localhost).");
   }
   return navigator.mediaDevices.getUserMedia({
-    video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+    video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1440 } },
     audio: false,
   });
 }

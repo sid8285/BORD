@@ -15,6 +15,11 @@ export default function CameraCapture({ userId, role, onCaptured, onTimings, fet
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [status, setStatus] = useState("starting");
   const [error, setError] = useState("");
+  // Checkpoint 5, from collecting on a phone: switch to the front camera, and a self-timer so the
+  // phone can be propped up for a check-in that has to show the person at the activity.
+  const [facing, setFacing] = useState(role === "checkin" ? "user" : "environment");
+  const [timerS, setTimerS] = useState(0);
+  const [countdown, setCountdown] = useState(0);
 
   const newChallenge = useCallback(async () => {
     const c = fetchChallenge ? await fetchChallenge() : await requestChallenge(userId, role);
@@ -27,7 +32,8 @@ export default function CameraCapture({ userId, role, onCaptured, onTimings, fet
     let cancelled = false;
     (async () => {
       try {
-        const stream = await openCamera();
+        setStatus("starting");
+        const stream = await openCamera(facing);
         if (cancelled) return stopCamera(stream);
         streamRef.current = stream;
         videoRef.current.srcObject = stream;
@@ -50,13 +56,24 @@ export default function CameraCapture({ userId, role, onCaptured, onTimings, fet
       cancelled = true;
       stopCamera(streamRef.current);
     };
-  }, [newChallenge]);
+  }, [newChallenge, facing]);
 
   useEffect(() => {
     if (status !== "ready") return undefined;
     const timer = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(timer);
   }, [status, challenge]);
+
+  async function startCapture() {
+    if (!timerS) return capture();
+    setStatus("countdown");
+    for (let s = timerS; s > 0; s -= 1) {
+      setCountdown(s);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    setCountdown(0);
+    return capture();
+  }
 
   async function capture() {
     setStatus("uploading");
@@ -95,8 +112,23 @@ export default function CameraCapture({ userId, role, onCaptured, onTimings, fet
         </p>
       )}
       {error && <p className="error">{error}</p>}
-      <button onClick={capture} disabled={status !== "ready" || secondsLeft === 0}>
-        {status === "uploading" ? "Uploading..." : "Capture"}
+      <div className="controls">
+        <button type="button" disabled={status === "uploading" || status === "countdown"}
+          onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}>
+          {facing === "user" ? "Use back camera" : "Use front camera"}
+        </button>
+        <label>
+          Timer
+          <select value={timerS} onChange={(e) => setTimerS(parseInt(e.target.value, 10))}
+            disabled={status === "countdown"}>
+            <option value={0}>Off</option>
+            <option value={3}>3 s</option>
+            <option value={10}>10 s</option>
+          </select>
+        </label>
+      </div>
+      <button onClick={startCapture} disabled={status !== "ready" || secondsLeft === 0}>
+        {status === "uploading" ? "Uploading..." : status === "countdown" ? `Taking photo in ${countdown}...` : "Capture"}
       </button>
       {secondsLeft === 0 && status === "ready" && (
         <button onClick={newChallenge}>Get a new code</button>
