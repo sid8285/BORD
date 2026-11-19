@@ -90,6 +90,7 @@ class Outcome:
     task_check: dict
     reasons: list[str]
     cost_usd: float
+    session: dict | None = None  # Checkpoint 5: the presence verdict of a time-spread session
 
 
 def _sub(task_id: str, i: int, task_type: str, description: str, before: Path, after: Path) -> Submission:
@@ -98,7 +99,18 @@ def _sub(task_id: str, i: int, task_type: str, description: str, before: Path, a
                       base_pair_id=None, capture_source="phone", before_captured_at="", after_captured_at="")
 
 
-def evaluate_task(row: dict, data: Path, pipeline: RealtimeVerifier, anticheat: AntiCheat) -> Outcome:
+def _checkin_times(row: dict, data: Path, before: Path) -> tuple[float, list[float]]:
+    """Session start and each check-in's arrival time. Phone-camera rows (CP4 pilot) use EXIF
+    capture times. App rows (``source: app``, bord.collect) have no EXIF, since getUserMedia
+    frames carry none; their ``checkin_offsets`` are the server's arrival times relative to the
+    session start, so the start is 0 and check-in k arrived at offset k."""
+    if row.get("source") == "app":
+        return 0.0, [float(o) for o in row["checkin_offsets"]]
+    return capture_time(before), [capture_time(data / p) for p in row["checkins"]]
+
+
+def evaluate_task(row: dict, data: Path, pipeline: RealtimeVerifier, anticheat: AntiCheat,
+                  presence=None) -> Outcome:
     task_type = row["task_type"]
     if task_type == "multi_view":
         views = row["views"]
@@ -108,15 +120,14 @@ def evaluate_task(row: dict, data: Path, pipeline: RealtimeVerifier, anticheat: 
         extra = check_multi_view([s.after_path for s in subs])
     elif task_type == "time_spread":
         before, after = data / row["before"], data / row["after"]
-        start = capture_time(before)
+        start, times = _checkin_times(row, data, before)
         task = Task(id=row["task_id"], user_id="eval", description=row["description"], task_type=task_type,
                     wager_cents=500, created_at=start, deadline_at=start + 7 * 24 * 3600,
                     session_s=float(row["session_s"]), n_checkins=len(row["checkin_offsets"]),
                     session_started_at=start, checkin_offsets=tuple(row["checkin_offsets"]))
         # The server's rule (TaskStore.record_checkin): a photo fills the first open window it
         # arrived in; one outside every window is not counted.
-        for path in row["checkins"]:
-            t = capture_time(data / path)
+        for path, t in zip(row["checkins"], times):
             for i in range(len(task.checkin_offsets)):
                 opens, closes = task.checkin_window(i)
                 if i not in task.checkins and opens <= t <= closes:
@@ -125,6 +136,26 @@ def evaluate_task(row: dict, data: Path, pipeline: RealtimeVerifier, anticheat: 
         subs = [_sub(row["task_id"], 0, task_type, row["description"], before, after)]
         results = [pipeline.verify(subs[0])]
         extra = check_time_spread(task, before, anticheat.config)
+        if presence is not None and task.checkins:
+            # Checkpoint 5, as the app does it (bord.api submit_task): the session's own verdict
+            # question decides, and the before/after pair contributes only its anti-cheating flags.
+            from .api import session_decision
+
+            session = presence.verify_session(row["task_id"], row["description"], before,
+                                              [Path(task.checkins[i]["path"]) for i in sorted(task.checkins)],
+                                              Budget().llm_s)
+            decision = session_decision(session, any(r.anticheat.get("flagged") for r in results))
+            if not extra.ok and decision == RELEASE:
+                decision = HOLD
+            reasons = [f"session: {session.verdict} {session.confidence} {session.reason or session.error}"]
+            reasons += [] if extra.ok else [extra.detail]
+            for r in results:
+                if r.anticheat.get("flagged_by"):
+                    reasons.append(f"{r.pair_id}: flagged by {', '.join(r.anticheat['flagged_by'])}")
+            return Outcome(decision, [r.decision for r in results], {"ok": extra.ok, "detail": extra.detail},
+                           reasons, sum(r.cost_usd for r in results) + session.cost_usd,
+                           {"verdict": session.verdict, "confidence": session.confidence,
+                            "error": session.error, "latency_s": session.latency_s})
     else:
         raise ValueError(f"task_eval measures multi_view and time_spread tasks, got {task_type!r}")
 
@@ -179,12 +210,21 @@ def cmd_plan(args) -> int:
 
 
 def cmd_run(args) -> int:
-    rows = [json.loads(line) for line in (args.data / "tasks.jsonl").read_text(encoding="utf-8").splitlines()
-            if line.strip()]
+    rows = []
+    for data in args.data:
+        excluded = json.loads((data / "excluded.json").read_text(encoding="utf-8")) if (data / "excluded.json").exists() else {}
+        for line in (data / "tasks.jsonl").read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                row = json.loads(line)
+                if row["task_id"] not in excluded:
+                    rows.append((data, row))
     anticheat = AntiCheat()
+    presence = None
     if args.provider == "anthropic":
         from .verifier import LLMOnlyVerifier
         model = LLMOnlyVerifier(timeout_s=Budget().llm_s)
+        if not args.no_presence:
+            presence = LLMOnlyVerifier(prompt="presence", timeout_s=Budget().llm_s)
     else:
         model = _AlwaysCompleted()
     pipeline = RealtimeVerifier(model, anticheat=anticheat)
@@ -193,16 +233,17 @@ def cmd_run(args) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     records = []
     with (out_dir / "tasks.jsonl").open("w", encoding="utf-8") as fh:
-        for row in rows:
-            o = evaluate_task(row, args.data, pipeline, anticheat)
+        for data, row in rows:
+            o = evaluate_task(row, data, pipeline, anticheat, presence)
             rec = {"task_id": row["task_id"], "task_type": row["task_type"], "decision": o.decision,
                    "pair_decisions": o.pair_decisions, "task_check": o.task_check, "reasons": o.reasons,
-                   "cost_usd": o.cost_usd}
+                   "cost_usd": o.cost_usd, "source": row.get("source", "camera"), "session": o.session}
             records.append(rec)
             fh.write(json.dumps(rec) + "\n")
             print(f"{row['task_id']}: {o.decision} ({o.task_check['detail']})", file=sys.stderr)
     summary = {"run": {"started_at": started.isoformat(), "provider": args.provider, "model": model.model,
-                       "host": host_info(), "tasks": len(records)},
+                       "host": host_info(), "tasks": len(records),
+                       "data": [str(d) for d in args.data], "presence": presence is not None},
                "assumption_6": {"threshold": A6_MAX_FALSE_HOLD, "min_per_type": A6_MIN_PER_TYPE,
                                 **summarize(records)},
                "cost_usd": sum(r["cost_usd"] for r in records)}
@@ -222,8 +263,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--session-s", default=1200.0, type=float)
     p.add_argument("--checkins", default=3, type=int)
     r = sub.add_parser("run", help="verify every task in tasks.jsonl")
-    r.add_argument("--data", default=Path("data"), type=Path)
+    r.add_argument("--data", default=[Path("data")], type=Path, nargs="+",
+                   help="folders with a tasks.jsonl (and optionally excluded.json), e.g. ../data ../data/collected")
     r.add_argument("--out", default=Path("results"), type=Path)
+    r.add_argument("--no-presence", action="store_true",
+                   help="judge time-spread sessions by the before/after verdict, as at Checkpoint 4")
     r.add_argument("--provider", choices=["none", "anthropic"], default="none")
     args = parser.parse_args(argv)
     return cmd_plan(args) if args.cmd == "plan" else cmd_run(args)
