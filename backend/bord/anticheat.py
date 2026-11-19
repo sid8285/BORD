@@ -58,6 +58,13 @@ class AntiCheatConfig:
     # Unvalidated starting point; bord.anticheat_eval prints the honest and wrong-scene
     # score distributions the threshold should be chosen from.
     scene_min_score: float = 0.45
+    # Checkpoint 5: a time-spread check-in against the session's start photo. Check-ins are taken
+    # hand-held or with the front camera mid-activity, so they look less like the start photo than
+    # an after photo does. bord.checkin_scene_eval on the 20 honest sessions: at 0.45 the rule
+    # flags 8 of 40 honest check-ins, at 0.30 it flags 1 and still catches 433 of 760 check-ins
+    # swapped in from other sessions; the presence verdict judges the rest. Chosen on the same
+    # sessions it is reported on, so the false-hold rate it gives is an in-sample number.
+    checkin_scene_min: float = 0.30
     ai_min_score: float = 0.5
     min_gap_s: float = 2.0
     max_gap_s: float = 3600.0

@@ -86,7 +86,7 @@ def check_time_spread(task: Task, before_path: Path, config: AntiCheatConfig = A
     weak = []
     for i, p in zip(sorted(task.checkins), paths):
         score = scene_similarity(before, load_thumb(p))["score"]
-        if score < config.scene_min_score:
+        if score < config.checkin_scene_min:
             weak.append(f"check-in {i + 1} (similarity {score:.2f})")
     if weak:
         return CheckResult(False, "check-in photos do not show the session's scene: " + ", ".join(weak))

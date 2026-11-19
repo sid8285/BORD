@@ -296,7 +296,8 @@ def cmd_run(args) -> int:
             print(f"{row['task_id']}: {o.decision} ({o.task_check['detail']})", file=sys.stderr)
     summary = {"run": {"started_at": started.isoformat(), "provider": args.provider, "model": model.model,
                        "host": host_info(), "tasks": len(records),
-                       "data": [str(d) for d in args.data], "presence": presence is not None},
+                       "data": [str(d) for d in args.data], "presence": presence is not None,
+                       "anticheat": __import__("dataclasses").asdict(anticheat.config)},
                "assumption_6": {"threshold": A6_MAX_FALSE_HOLD, "min_per_type": A6_MIN_PER_TYPE,
                                 **summarize([r for r in records if not r.get("attack")])},
                "attacks": summarize_attacks(records),
