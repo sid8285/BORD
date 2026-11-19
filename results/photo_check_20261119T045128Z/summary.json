@@ -1,0 +1,14 @@
+{
+  "checked_at": "2026-11-19T04:51:28.282934+00:00",
+  "files": 315,
+  "by_folder": {
+    "adversarial": 48,
+    "collected": 124,
+    "pairs": 100,
+    "tasks": 40,
+    "web": 3
+  },
+  "with_gps": [],
+  "camera_exif_kept": 172,
+  "all_gps_free": true
+}
