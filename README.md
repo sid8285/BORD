@@ -55,7 +55,7 @@ Every later command runs from `backend/` with the virtual environment active.
 python -m pytest -q
 ```
 
-Expected last line: `195 passed` followed by the time (about 3 s). The tests are offline: the
+Expected last line: `205 passed` followed by the time (about 3 s). The tests are offline: the
 verdict model, Stripe and the clock are faked.
 
 ### Step 2. Recompute every committed result
@@ -64,7 +64,7 @@ verdict model, Stripe and the clock are faked.
 python -m bord.verify_outputs
 ```
 
-Expected output: one `[PASS]` line per committed result, then `23/23 checks passed`, and exit code 0.
+Expected output: one `[PASS]` line per committed result, then `32/32 checks passed`, and exit code 0.
 Each line recomputes one result from committed inputs and compares it with the committed file
 (floats to 1e-9, counts exactly):
 
@@ -172,6 +172,45 @@ a line to `data/latency_reports.jsonl`; multi-view and time-spread tasks are als
 **Local Qwen3-VL instead of Claude** (the $0 option): install Ollama, `ollama pull qwen3-vl:8b-instruct`,
 then run any evaluation above with `--provider ollama`. The untagged `qwen3-vl:8b` is the thinking
 variant, which is too slow for the 6.5 s LLM budget.
+
+## Final delivery (Checkpoint 6)
+
+All from `backend/`. With `BORD_PROVIDER=anthropic` the app sends 1024 px images to Claude on every
+call (pair verdict and time-spread presence). The per-region second call is off by default since
+Checkpoint 6 (see the analysis below); `BORD_SECOND_CALL=1` turns it on and `BORD_IMAGE_SIDE` changes
+the size. The phone uploads photos at most 1024 px on the long side. The Checkpoint 6 scene cuts are on by
+default (task pairs 0.35, single-scene "too similar" above 0.95); `BORD_TASK_SCENE_MIN=off` and
+`BORD_SCENE_MAX=off` turn them off. `GET /api/health` and every phone latency report record the
+settings the app actually ran with, and `scripts/serve_phone.sh` prints them at start.
+
+What the second call adds on its own, and its cost for honest users:
+
+```bash
+python -m bord.second_call_value --run ../results/20261119T042153Z_claude-opus-5-5_1024px_anticheat_second ../results/20261119T040851Z_claude-opus-5-5_1024px_anticheat_second --baseline ../results/20261119T041148Z_claude-opus-5-5_1024px_anticheat --out ../results
+```
+
+```bash
+python -m bord.demo
+```
+
+```bash
+python -m bord.final_report --run ../results/20261119T042153Z_claude-opus-5-5_1024px_anticheat_second --latency ../results/latency_20261119T040116Z --out ../docs/final_report.md
+```
+
+```bash
+python -m bord.task_scene_calibrate --data ../data ../data/collected --out ../results
+```
+
+The "too similar" flag on the manifest, with no model calls:
+
+```bash
+python -m bord.anticheat_eval --manifest ../data/manifest.csv --scene-max 0.95 --out ../results
+```
+
+The AI-image detector comparison needs `pip install -r requirements-detector.txt` and downloads two
+models: `python -m bord.detector_compare --manifest ../data/manifest.csv --out ../results`.
+
+The changed-assumption analysis is in [docs/changed_assumption_a2.md](docs/changed_assumption_a2.md).
 
 ## If something fails
 

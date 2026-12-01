@@ -63,6 +63,8 @@ export default function App() {
         label: "single_scene",
         checks_ms: Math.max(...t.map((x) => x.checks_ms)),
         upload_ms: t.reduce((sum, x) => sum + x.upload_ms, 0),  // both photos
+        upload_photo_max_ms: Math.max(...t.map((x) => x.upload_ms)),
+        photos: t.length,
         verdict_ms: verdictMs,
         server_s: response.server_s,
         photo_bytes: t.reduce((sum, x) => sum + x.photo_bytes, 0),

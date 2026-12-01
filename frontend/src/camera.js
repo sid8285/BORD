@@ -68,15 +68,24 @@ export function drawChallengeOverlay(ctx, width, height, challenge) {
   drawStampStrip(ctx, width, challenge.code);
 }
 
+// Checkpoint 6: the long side of the uploaded photo. The server sends at most 1024 px to the model,
+// so a full 1920 px frame only made the upload ~3.5x larger (upload p95 4.0 s at Checkpoint 5). The
+// challenge code, stamp strip and frame hash are all drawn on and computed from this smaller frame.
+export const UPLOAD_MAX_SIDE = 1024;
+
 // Grab the current video frame as a JPEG blob. canvas.toBlob drops all EXIF (Assumption 3).
-export function grabFrame(video, challenge) {
-  const width = video.videoWidth;
-  const height = video.videoHeight;
-  if (!width || !height) throw new Error("The camera is not ready yet.");
+export function grabFrame(video, challenge, maxSide = UPLOAD_MAX_SIDE) {
+  const srcWidth = video.videoWidth;
+  const srcHeight = video.videoHeight;
+  if (!srcWidth || !srcHeight) throw new Error("The camera is not ready yet.");
+  const scale = Math.min(1, maxSide / Math.max(srcWidth, srcHeight));
+  const width = Math.round(srcWidth * scale);
+  const height = Math.round(srcHeight * scale);
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(video, 0, 0, width, height);
   if (challenge) drawChallengeOverlay(ctx, width, height, challenge);
   return new Promise((resolve, reject) => {

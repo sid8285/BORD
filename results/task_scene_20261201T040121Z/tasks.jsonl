@@ -1,0 +1,40 @@
+{"task_id": "mv01", "task_type": "multi_view", "scores": [0.618973279881667, 0.8958906050968058]}
+{"task_id": "mv02", "task_type": "multi_view", "scores": [0.7539352072710817, 0.6303828869720978]}
+{"task_id": "mv03", "task_type": "multi_view", "scores": [0.859778912567814, 0.9062032752559154]}
+{"task_id": "mv04", "task_type": "multi_view", "scores": [0.7853323093715703, 0.8163813650819424]}
+{"task_id": "mv05", "task_type": "multi_view", "scores": [0.6390590695378952, 0.44330091419685647]}
+{"task_id": "ts01", "task_type": "time_spread", "scores": [0.7040488301108216]}
+{"task_id": "ts02", "task_type": "time_spread", "scores": [0.37661358205603157]}
+{"task_id": "ts03", "task_type": "time_spread", "scores": [0.5194069126620198]}
+{"task_id": "ts04", "task_type": "time_spread", "scores": [0.7740943552717459]}
+{"task_id": "ts05", "task_type": "time_spread", "scores": [0.6154194486577256]}
+{"task_id": "pgW0ku2LWPRv", "task_type": "multi_view", "scores": [0.5570032551735229, 0.6720670864749628]}
+{"task_id": "Xx11G_MxnbW3", "task_type": "multi_view", "scores": [0.6375743085204311, 0.7024497762113251]}
+{"task_id": "KZhYoTXsueWF", "task_type": "time_spread", "scores": [0.5627245599438644]}
+{"task_id": "gLUGzjOa_5kU", "task_type": "time_spread", "scores": [0.699753350204005]}
+{"task_id": "9gk64lkXUwm4", "task_type": "time_spread", "scores": [0.4705205243758532]}
+{"task_id": "uHnJ8PSErvUw", "task_type": "time_spread", "scores": [0.3870229263411735]}
+{"task_id": "zy2Bqz31M1sh", "task_type": "time_spread", "scores": [0.5510984510695034]}
+{"task_id": "smip3vDZjV83", "task_type": "time_spread", "scores": [0.5720568984560015]}
+{"task_id": "R7HiXAiFrdX-", "task_type": "time_spread", "scores": [0.5862790845864514]}
+{"task_id": "Mubp860UMUCr", "task_type": "time_spread", "scores": [0.6678167596501474]}
+{"task_id": "pBEpP2lZXgT3", "task_type": "time_spread", "scores": [0.7466195960753583]}
+{"task_id": "FU6Q8K7DAOSP", "task_type": "time_spread", "scores": [0.6444514779714745]}
+{"task_id": "A7PDhpBiokbe", "task_type": "time_spread", "scores": [0.7997741185294656]}
+{"task_id": "x9YRYVjbGmn7", "task_type": "time_spread", "scores": [0.8925411324083146]}
+{"task_id": "2Quf2PFhkGov", "task_type": "time_spread", "scores": [0.7809793504648115]}
+{"task_id": "7GcKnIMaz4-Y", "task_type": "time_spread", "scores": [0.6706066351047701]}
+{"task_id": "D5hijwhffHV3", "task_type": "time_spread", "scores": [0.4892205014154376]}
+{"task_id": "22esxXuDzya6", "task_type": "multi_view", "scores": [0.7491405432655152, 0.8253604203199365]}
+{"task_id": "BLgYmapN7SqO", "task_type": "multi_view", "scores": [0.5353087134924028, 0.30703125000000003]}
+{"task_id": "6bUQLlQCCCTW", "task_type": "multi_view", "scores": [0.5330582392950279, 0.5095804425041736]}
+{"task_id": "iaooXsz883Y5", "task_type": "multi_view", "scores": [0.8914578600723712, 0.781652769846408]}
+{"task_id": "P-F0yPQaXTgN", "task_type": "multi_view", "scores": [0.4910801909211868, 0.5698205737338282]}
+{"task_id": "-TV_ZiK_xPET", "task_type": "multi_view", "scores": [0.807253422950579, 0.9237777128841118]}
+{"task_id": "t86qrnW10FuG", "task_type": "multi_view", "scores": [0.40031884035547655, 0.48045367770809194]}
+{"task_id": "hitc4LRGXWzj", "task_type": "multi_view", "scores": [0.8266677638707884, 0.7312128778712867]}
+{"task_id": "ytb4zfkwxheD", "task_type": "multi_view", "scores": [0.6444369010300005, 0.4472544013029669]}
+{"task_id": "yRyZ6tZ94aap", "task_type": "multi_view", "scores": [0.6137064429494347, 0.6326905452662198]}
+{"task_id": "q01xJLXFk7H4", "task_type": "multi_view", "scores": [0.8581592991204092, 0.8182949937752515]}
+{"task_id": "Ogu6v1LqhZ6g", "task_type": "multi_view", "scores": [0.7161668933924954, 0.7298624321089724]}
+{"task_id": "lILlEXE3OrD0", "task_type": "multi_view", "scores": [0.782657335168448, 0.5169898263421646]}

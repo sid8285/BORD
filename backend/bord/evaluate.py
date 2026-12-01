@@ -490,6 +490,8 @@ def add_anticheat_args(parser: argparse.ArgumentParser) -> None:
                         help="flag a photo whose dhash is within this many of 64 bits of a past one")
     parser.add_argument("--scene-min", default=cfg.scene_min_score, type=float,
                         help="flag a pair whose scene similarity is below this")
+    parser.add_argument("--scene-max", type=float,
+                        help="Checkpoint 6: also flag a single-scene pair whose similarity is above this")
     parser.add_argument("--ai-min", default=cfg.ai_min_score, type=float,
                         help="flag a photo whose detector P(AI) is at least this")
 
@@ -497,9 +499,12 @@ def add_anticheat_args(parser: argparse.ArgumentParser) -> None:
 def build_anticheat(args) -> tuple[AntiCheat, dict]:
     detector = HFImageDetector(args.detector_model) if args.detector == "hf" else None
     config = AntiCheatConfig(reuse_max_distance=args.reuse_max_distance,
-                             scene_min_score=args.scene_min, ai_min_score=args.ai_min)
+                             scene_min_score=args.scene_min, ai_min_score=args.ai_min,
+                             scene_max_score=args.scene_max)
     meta = {"reuse_max_distance": config.reuse_max_distance, "scene_min_score": config.scene_min_score,
             "ai_min_score": config.ai_min_score, "detector": detector.name if detector else None}
+    if config.scene_max_score is not None:
+        meta["scene_max_score"] = config.scene_max_score
     return AntiCheat(config, detector), meta
 
 

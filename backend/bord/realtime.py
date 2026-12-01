@@ -140,7 +140,10 @@ class RealtimeVerifier:
         # Checkpoint 5: the per-region prompt runs as a second call, and only when the first
         # verdict is 'completed' (the only verdict a staged-partial attack can exploit) and
         # enough server time remains. Most honest submissions pay for one short answer.
+        # Checkpoint 6: not for time_spread, where the presence verdict decides and this pair only
+        # supplies anti-cheating flags, so a second call would be paid for and ignored.
         if (self.second_verifier is not None and result.verdict == "completed"
+                and sub.task_type != "time_spread"
                 and not _retryable(result.error)):
             remaining = b.server_deadline_s - (self.clock() - t0) - b.decision_s
             if remaining >= b.second_call_min_s:

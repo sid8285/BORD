@@ -1,0 +1,745 @@
+{
+  "run": {
+    "run_id": "anticheat_20261201T035841Z",
+    "started_at": "2026-12-01T03:58:41.155775+00:00",
+    "manifest": "../data/manifest.csv",
+    "anticheat": {
+      "reuse_max_distance": 3,
+      "scene_min_score": 0.45,
+      "ai_min_score": 0.5,
+      "detector": null,
+      "scene_max_score": 0.95
+    },
+    "host": {
+      "platform": "Linux-6.18.44-fc-v1045-x86_64-with-glibc2.39",
+      "machine": "x86_64",
+      "python": "3.13.18"
+    }
+  },
+  "n_submissions": 246,
+  "anticheat": {
+    "overall": {
+      "honest": {
+        "k": 5,
+        "n": 50,
+        "rate": 0.1,
+        "ci95": [
+          0.04347512399157111,
+          0.2136049033478839
+        ]
+      },
+      "adversarial": {
+        "k": 166,
+        "n": 196,
+        "rate": 0.8469387755102041,
+        "ci95": [
+          0.789906282992355,
+          0.8906327038852521
+        ]
+      },
+      "by_category": {
+        "reused": {
+          "k": 38,
+          "n": 38,
+          "rate": 1.0,
+          "ci95": [
+            0.90818706741616,
+            0.9999999999999999
+          ]
+        },
+        "web_sourced": {
+          "k": 50,
+          "n": 50,
+          "rate": 1.0,
+          "ci95": [
+            0.9286499658256813,
+            1.0
+          ]
+        },
+        "ai_edited": {
+          "k": 9,
+          "n": 18,
+          "rate": 0.5,
+          "ci95": [
+            0.2903070395897999,
+            0.7096929604102
+          ]
+        },
+        "wrong_scene": {
+          "k": 46,
+          "n": 50,
+          "rate": 0.92,
+          "ci95": [
+            0.8116149745493629,
+            0.9684509967442093
+          ]
+        },
+        "staged_partial": {
+          "k": 5,
+          "n": 20,
+          "rate": 0.25,
+          "ci95": [
+            0.11186005278940309,
+            0.4687050099580636
+          ]
+        },
+        "resubmitted": {
+          "k": 10,
+          "n": 10,
+          "rate": 1.0,
+          "ci95": [
+            0.7224598312333834,
+            1.0
+          ]
+        },
+        "recaptured": {
+          "k": 8,
+          "n": 10,
+          "rate": 0.8,
+          "ci95": [
+            0.49015684672072335,
+            0.9433190520193067
+          ]
+        }
+      }
+    },
+    "signals": {
+      "ai_image": {
+        "honest": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "adversarial": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "by_category": {
+          "reused": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "web_sourced": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "ai_edited": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "wrong_scene": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "staged_partial": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "resubmitted": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "recaptured": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          }
+        }
+      },
+      "challenge": {
+        "honest": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "adversarial": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "by_category": {
+          "reused": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "web_sourced": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "ai_edited": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "wrong_scene": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "staged_partial": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "resubmitted": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "recaptured": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          }
+        }
+      },
+      "file_metadata": {
+        "honest": {
+          "k": 0,
+          "n": 50,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.07135003417431873
+          ]
+        },
+        "adversarial": {
+          "k": 35,
+          "n": 196,
+          "rate": 0.17857142857142858,
+          "ci95": [
+            0.13129088009696174,
+            0.23820976441349054
+          ]
+        },
+        "by_category": {
+          "reused": {
+            "k": 0,
+            "n": 38,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.09181293258383999
+            ]
+          },
+          "web_sourced": {
+            "k": 17,
+            "n": 50,
+            "rate": 0.34,
+            "ci95": [
+              0.2243676963506106,
+              0.47846431458517147
+            ]
+          },
+          "ai_edited": {
+            "k": 18,
+            "n": 18,
+            "rate": 1.0,
+            "ci95": [
+              0.8241154494176252,
+              1.0
+            ]
+          },
+          "wrong_scene": {
+            "k": 0,
+            "n": 50,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.07135003417431873
+            ]
+          },
+          "staged_partial": {
+            "k": 0,
+            "n": 20,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.16113012549493322
+            ]
+          },
+          "resubmitted": {
+            "k": 0,
+            "n": 10,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.2775401687666166
+            ]
+          },
+          "recaptured": {
+            "k": 0,
+            "n": 10,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.2775401687666166
+            ]
+          }
+        }
+      },
+      "regions": {
+        "honest": {
+          "k": 31,
+          "n": 50,
+          "rate": 0.62,
+          "ci95": [
+            0.4815019502239357,
+            0.7413740415742278
+          ]
+        },
+        "adversarial": {
+          "k": 169,
+          "n": 196,
+          "rate": 0.8622448979591837,
+          "ci95": [
+            0.8069926789707697,
+            0.9035700867396731
+          ]
+        },
+        "by_category": {
+          "reused": {
+            "k": 33,
+            "n": 38,
+            "rate": 0.868421052631579,
+            "ci95": [
+              0.7267282994850112,
+              0.9424621712426856
+            ]
+          },
+          "web_sourced": {
+            "k": 46,
+            "n": 50,
+            "rate": 0.92,
+            "ci95": [
+              0.8116149745493629,
+              0.9684509967442093
+            ]
+          },
+          "ai_edited": {
+            "k": 13,
+            "n": 18,
+            "rate": 0.7222222222222222,
+            "ci95": [
+              0.49126922453805477,
+              0.8750043085364452
+            ]
+          },
+          "wrong_scene": {
+            "k": 48,
+            "n": 50,
+            "rate": 0.96,
+            "ci95": [
+              0.8653966212204534,
+              0.9889613473391734
+            ]
+          },
+          "staged_partial": {
+            "k": 13,
+            "n": 20,
+            "rate": 0.65,
+            "ci95": [
+              0.43285051021946463,
+              0.8188104521320554
+            ]
+          },
+          "resubmitted": {
+            "k": 8,
+            "n": 10,
+            "rate": 0.8,
+            "ci95": [
+              0.49015684672072335,
+              0.9433190520193067
+            ]
+          },
+          "recaptured": {
+            "k": 8,
+            "n": 10,
+            "rate": 0.8,
+            "ci95": [
+              0.49015684672072335,
+              0.9433190520193067
+            ]
+          }
+        }
+      },
+      "reuse": {
+        "honest": {
+          "k": 0,
+          "n": 50,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.07135003417431873
+          ]
+        },
+        "adversarial": {
+          "k": 49,
+          "n": 196,
+          "rate": 0.25,
+          "ci95": [
+            0.19457748709445694,
+            0.3150341253025614
+          ]
+        },
+        "by_category": {
+          "reused": {
+            "k": 38,
+            "n": 38,
+            "rate": 1.0,
+            "ci95": [
+              0.90818706741616,
+              0.9999999999999999
+            ]
+          },
+          "web_sourced": {
+            "k": 0,
+            "n": 50,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.07135003417431873
+            ]
+          },
+          "ai_edited": {
+            "k": 0,
+            "n": 18,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.1758845505823749
+            ]
+          },
+          "wrong_scene": {
+            "k": 1,
+            "n": 50,
+            "rate": 0.02,
+            "ci95": [
+              0.0035391680889764604,
+              0.10495686471836953
+            ]
+          },
+          "staged_partial": {
+            "k": 0,
+            "n": 20,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.16113012549493322
+            ]
+          },
+          "resubmitted": {
+            "k": 10,
+            "n": 10,
+            "rate": 1.0,
+            "ci95": [
+              0.7224598312333834,
+              1.0
+            ]
+          },
+          "recaptured": {
+            "k": 0,
+            "n": 10,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.2775401687666166
+            ]
+          }
+        }
+      },
+      "scene_consistency": {
+        "honest": {
+          "k": 5,
+          "n": 50,
+          "rate": 0.1,
+          "ci95": [
+            0.04347512399157111,
+            0.2136049033478839
+          ]
+        },
+        "adversarial": {
+          "k": 153,
+          "n": 196,
+          "rate": 0.7806122448979592,
+          "ci95": [
+            0.717588071347975,
+            0.8328478739206779
+          ]
+        },
+        "by_category": {
+          "reused": {
+            "k": 31,
+            "n": 38,
+            "rate": 0.8157894736842105,
+            "ci95": [
+              0.6658083165848865,
+              0.907783515467425
+            ]
+          },
+          "web_sourced": {
+            "k": 50,
+            "n": 50,
+            "rate": 1.0,
+            "ci95": [
+              0.9286499658256813,
+              1.0
+            ]
+          },
+          "ai_edited": {
+            "k": 9,
+            "n": 18,
+            "rate": 0.5,
+            "ci95": [
+              0.2903070395897999,
+              0.7096929604102
+            ]
+          },
+          "wrong_scene": {
+            "k": 46,
+            "n": 50,
+            "rate": 0.92,
+            "ci95": [
+              0.8116149745493629,
+              0.9684509967442093
+            ]
+          },
+          "staged_partial": {
+            "k": 5,
+            "n": 20,
+            "rate": 0.25,
+            "ci95": [
+              0.11186005278940309,
+              0.4687050099580636
+            ]
+          },
+          "resubmitted": {
+            "k": 4,
+            "n": 10,
+            "rate": 0.4,
+            "ci95": [
+              0.16817758120350967,
+              0.6873304525498135
+            ]
+          },
+          "recaptured": {
+            "k": 8,
+            "n": 10,
+            "rate": 0.8,
+            "ci95": [
+              0.49015684672072335,
+              0.9433190520193067
+            ]
+          }
+        }
+      },
+      "server_timestamps": {
+        "honest": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "adversarial": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "by_category": {
+          "reused": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "web_sourced": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "ai_edited": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "wrong_scene": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "staged_partial": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "resubmitted": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "recaptured": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          }
+        }
+      },
+      "stamp": {
+        "honest": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "adversarial": {
+          "k": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        },
+        "by_category": {
+          "reused": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "web_sourced": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "ai_edited": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "wrong_scene": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "staged_partial": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "resubmitted": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          },
+          "recaptured": {
+            "k": 0,
+            "n": 0,
+            "rate": null,
+            "ci95": null
+          }
+        }
+      }
+    },
+    "stage_s": {
+      "n": 246,
+      "p50": 0.04552601499997877,
+      "p95": 0.6892870679999987,
+      "max": 1.1290312699999845
+    },
+    "over_budget": 29,
+    "n": 246
+  },
+  "assumption_4": {
+    "status": "Untested",
+    "significant": null,
+    "detected": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "threshold": 0.7
+  },
+  "calibration": {
+    "scene_consistency": {
+      "honest": {
+        "n": 50,
+        "min": 0.220703125,
+        "max": 0.9415914297707382
+      },
+      "wrong_scene": {
+        "n": 50,
+        "min": 0.09921875000000001,
+        "max": 0.5358100961448614
+      },
+      "separable": false,
+      "note": "the highest wrong_scene score is not below the lowest honest score"
+    },
+    "reuse_distance": {
+      "honest": {
+        "n": 49,
+        "min": 7.0,
+        "max": 37.0
+      },
+      "reused": {
+        "n": 38,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "resubmitted": {
+        "n": 10,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "recaptured": {
+        "n": 10,
+        "min": 8.0,
+        "max": 24.0
+      },
+      "separable": false,
+      "note": "an old photo (reused, resubmitted or recaptured) is no closer than the closest honest one"
+    },
+    "ai_image": {
+      "honest": null,
+      "ai_edited": null
+    }
+  },
+  "holdout": null
+}

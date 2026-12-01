@@ -18,7 +18,7 @@ PY="$PWD/backend/.venv/bin/python"
 [ -x "$PY" ] || PY=python3
 
 export BORD_PROVIDER=anthropic
-export BORD_COLLECT_DIR="$PWD/data/collected"
+export BORD_COLLECT_DIR="${BORD_COLLECT_DIR:-$PWD/data/collected}"
 export BORD_DEVICE_LOG="$PWD/data/device_tests.jsonl"
 export BORD_LEDGER="$PWD/data/ledger.jsonl"
 mkdir -p "$BORD_COLLECT_DIR"
@@ -27,5 +27,8 @@ mkdir -p "$BORD_COLLECT_DIR"
 API=$!
 trap 'kill $API 2>/dev/null' EXIT
 sleep 2
+echo "App settings (what the model is sent; put these in the report):"
+curl -s http://127.0.0.1:8000/api/health || echo "(health check failed)"
+echo
 echo "API running. Opening the tunnel; look for the https://...trycloudflare.com line below."
 cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8000
