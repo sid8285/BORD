@@ -1,0 +1,73 @@
+{
+  "manifest": "../data/manifest_ai_cp5.csv",
+  "ai_min_score": 0.5,
+  "detectors": {
+    "umm-maybe/AI-image-detector": {
+      "detected": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333333333333333,
+        "ci95": [
+          0.0614903152761605,
+          0.7923450448735121
+        ]
+      },
+      "honest_flagged": {
+        "k": 1,
+        "n": 3,
+        "rate": 0.3333333333333333,
+        "ci95": [
+          0.0614903152761605,
+          0.7923450448735121
+        ]
+      }
+    },
+    "Organika/sdxl-detector": {
+      "detected": {
+        "k": 2,
+        "n": 3,
+        "rate": 0.6666666666666666,
+        "ci95": [
+          0.2076549551264879,
+          0.9385096847238394
+        ]
+      },
+      "honest_flagged": {
+        "k": 2,
+        "n": 3,
+        "rate": 0.6666666666666666,
+        "ci95": [
+          0.2076549551264879,
+          0.9385096847238394
+        ]
+      }
+    },
+    "either": {
+      "detected": {
+        "k": 3,
+        "n": 3,
+        "rate": 1.0,
+        "ci95": [
+          0.43849391955098227,
+          1.0
+        ]
+      },
+      "honest_flagged": {
+        "k": 3,
+        "n": 3,
+        "rate": 1.0,
+        "ci95": [
+          0.43849391955098227,
+          1.0
+        ]
+      }
+    }
+  },
+  "host": {
+    "machine": "Siddhants-MacBook-Pro, Darwin 27.2.0 arm64",
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "python": "3.12",
+    "note": "run on the laptop (the cloud cannot reach huggingface.co); scores.jsonl copied verbatim"
+  }
+}

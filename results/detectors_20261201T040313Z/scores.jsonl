@@ -1,0 +1,6 @@
+{"pair_id": "p046", "group": "honest", "scores": {"umm-maybe/AI-image-detector": 0.6252681016921997, "Organika/sdxl-detector": 0.007522789761424065}}
+{"pair_id": "p048", "group": "honest", "scores": {"umm-maybe/AI-image-detector": 0.03075532801449299, "Organika/sdxl-detector": 0.914702832698822}}
+{"pair_id": "p049", "group": "honest", "scores": {"umm-maybe/AI-image-detector": 0.01733475923538208, "Organika/sdxl-detector": 0.9996300935745239}}
+{"pair_id": "p046-ai_edited", "group": "ai_edited", "scores": {"umm-maybe/AI-image-detector": 0.5127949714660645, "Organika/sdxl-detector": 0.0062257456593215466}}
+{"pair_id": "p048-ai_edited", "group": "ai_edited", "scores": {"umm-maybe/AI-image-detector": 0.04947632551193237, "Organika/sdxl-detector": 0.9275065064430237}}
+{"pair_id": "p049-ai_edited", "group": "ai_edited", "scores": {"umm-maybe/AI-image-detector": 0.020374780520796776, "Organika/sdxl-detector": 0.6044952869415283}}
