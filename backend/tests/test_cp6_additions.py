@@ -49,7 +49,7 @@ def test_either_detector_counts_the_union():
     assert out["a"]["detected"]["k"] == 1 and out["either"]["detected"]["k"] == 2
 
 
-def test_app_uses_1024px_and_the_second_call_with_claude(tmp_path, monkeypatch):
+def test_app_uses_1024px_and_the_second_call_only_when_asked(tmp_path, monkeypatch):
     from bord.api import create_app
 
     monkeypatch.setenv("BORD_PROVIDER", "anthropic")
@@ -57,8 +57,11 @@ def test_app_uses_1024px_and_the_second_call_with_claude(tmp_path, monkeypatch):
     monkeypatch.delenv("BORD_IMAGE_SIDE", raising=False)
     monkeypatch.delenv("BORD_SECOND_CALL", raising=False)
     app = create_app(upload_dir=tmp_path / "u", device_log=tmp_path / "d.jsonl")
+    assert app.state.bord.pipeline.verifier.max_image_side == 1024
+    assert app.state.bord.pipeline.second_verifier is None  # Checkpoint 6: off by default
+    monkeypatch.setenv("BORD_SECOND_CALL", "1")
+    app = create_app(upload_dir=tmp_path / "u", device_log=tmp_path / "d.jsonl")
     pipeline = app.state.bord.pipeline
-    assert pipeline.verifier.max_image_side == 1024
     assert pipeline.second_verifier.prompt == "regions_short"
     assert pipeline.second_verifier.max_image_side == 1024
 
@@ -76,7 +79,7 @@ def test_presence_call_also_uses_1024px_and_settings_are_reported(tmp_path, monk
     assert app.state.bord.presence.max_image_side == 1024
     client = TestClient(app)
     settings = client.get("/api/health").json()["settings"]
-    assert settings["image_side"] == 1024 and settings["second_call"] is True
+    assert settings["image_side"] == 1024 and settings["second_call"] is False
     assert settings["presence_image_side"] == 1024
     client.post("/api/latency-reports", json={"verdict_ms": 5000, "upload_ms": 900,
                                               "upload_photo_max_ms": 500, "photos": 2})

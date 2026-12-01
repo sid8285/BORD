@@ -332,8 +332,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="judge time-spread sessions by the before/after verdict, as at Checkpoint 4")
     r.add_argument("--provider", choices=["none", "anthropic"], default="none")
     r.add_argument("--max-image-side", default=1024, type=int, help="long side sent to Claude, as the app sends it")
-    r.add_argument("--second-call", action=argparse.BooleanOptionalAction, default=True,
-                   help="run the per-region second call after a 'completed' verdict, as the app does")
+    r.add_argument("--second-call", action=argparse.BooleanOptionalAction, default=False,
+                   help="run the per-region second call after a 'completed' verdict (off in the app since Checkpoint 6)")
     r.add_argument("--task-scene-min", type=float,
                    help="before/after scene cut for task pairs (bord.task_scene_calibrate)")
     args = parser.parse_args(argv)

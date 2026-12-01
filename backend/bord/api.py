@@ -228,8 +228,12 @@ def _default_verifier():
 
 
 def _default_second_verifier():
-    """The short per-region second call (Assumption 7) when Claude serves; BORD_SECOND_CALL=0 turns it off."""
-    if os.environ.get("BORD_PROVIDER") != "anthropic" or os.environ.get("BORD_SECOND_CALL", "1") == "0":
+    """The short per-region second call (Assumption 7), only with BORD_SECOND_CALL=1 when Claude serves.
+
+    Checkpoint 6: OFF by default. On its own it stopped 1 of 20 staged-partial attacks and wrongly held
+    no honest pair, but doubled the honest cost to $0.0242 (over the $0.02 of Assumption 2) and added
+    2.5 s at p50 (results/second_call_value_20261201T035747Z)."""
+    if os.environ.get("BORD_PROVIDER") != "anthropic" or os.environ.get("BORD_SECOND_CALL", "0") != "1":
         return None
     from .verifier import DEFAULT_MODEL, LLMOnlyVerifier
 
