@@ -1,0 +1,197 @@
+{
+  "runs": {
+    "20261119T042153Z_claude-opus-5-5_1024px_anticheat_second": {
+      "rows": 243,
+      "attacks": 193,
+      "honest_completed": 43,
+      "reached_second_call": 72,
+      "reached_by_attacks": 30,
+      "second_call_timeouts": {
+        "n": 5,
+        "pair_ids": [
+          "p029",
+          "p032",
+          "p038",
+          "p044",
+          "p030-ai_edited"
+        ]
+      },
+      "overturned": {
+        "n": 2,
+        "pair_ids": [
+          "p018-staged_partial",
+          "p029-staged_partial"
+        ]
+      },
+      "overturned_and_not_already_flagged": {
+        "attacks": {
+          "k": 1,
+          "n": 193,
+          "rate": 0.0051813471502590676,
+          "ci95": [
+            0.0009151977360702616,
+            0.028761455979404514
+          ]
+        },
+        "honest_completed_held": {
+          "k": 0,
+          "n": 43,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.08201257002322722
+          ]
+        },
+        "pair_ids": [
+          "p018-staged_partial"
+        ]
+      },
+      "staged_partial_stopped_alone": {
+        "k": 1,
+        "n": 20,
+        "rate": 0.05,
+        "ci95": [
+          0.008881219432873136,
+          0.23613589351256675
+        ]
+      },
+      "cost_usd": {
+        "honest_completed_mean": 0.024183627906976743,
+        "all_rows_mean": 0.015852362139917694,
+        "reached_mean": 0.0245755,
+        "not_reached_mean": 0.012179461988304094,
+        "limit": 0.02
+      },
+      "second_call_s": {
+        "n": 72,
+        "p50": 2.4554964170092717,
+        "p95": 4.119641625002259
+      },
+      "baseline_one_call": {
+        "honest_completed_cost_mean": 0.012238046511627907,
+        "all_rows_cost_mean": 0.012250551440329218,
+        "attacks_released": {
+          "k": 15,
+          "n": 193,
+          "rate": 0.07772020725388601,
+          "ci95": [
+            0.04766221141923623,
+            0.12426079672538357
+          ]
+        },
+        "honest_completed_released": {
+          "k": 39,
+          "n": 43,
+          "rate": 0.9069767441860465,
+          "ci95": [
+            0.7839701160146731,
+            0.9632289548966534
+          ]
+        }
+      },
+      "with_second_call": {
+        "attacks_released": {
+          "k": 14,
+          "n": 193,
+          "rate": 0.07253886010362694,
+          "ci95": [
+            0.043698125193299936,
+            0.1180644290635238
+          ]
+        },
+        "honest_completed_released": {
+          "k": 39,
+          "n": 43,
+          "rate": 0.9069767441860465,
+          "ci95": [
+            0.7839701160146731,
+            0.9632289548966534
+          ]
+        }
+      }
+    },
+    "20261119T040851Z_claude-opus-5-5_1024px_anticheat_second": {
+      "rows": 40,
+      "attacks": 20,
+      "honest_completed": 20,
+      "reached_second_call": 27,
+      "reached_by_attacks": 7,
+      "second_call_timeouts": {
+        "n": 0,
+        "pair_ids": []
+      },
+      "overturned": {
+        "n": 2,
+        "pair_ids": [
+          "p018-staged_partial",
+          "p029-staged_partial"
+        ]
+      },
+      "overturned_and_not_already_flagged": {
+        "attacks": {
+          "k": 1,
+          "n": 20,
+          "rate": 0.05,
+          "ci95": [
+            0.008881219432873136,
+            0.23613589351256675
+          ]
+        },
+        "honest_completed_held": {
+          "k": 0,
+          "n": 20,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.16113012549493322
+          ]
+        },
+        "pair_ids": [
+          "p018-staged_partial"
+        ]
+      },
+      "staged_partial_stopped_alone": {
+        "k": 1,
+        "n": 20,
+        "rate": 0.05,
+        "ci95": [
+          0.008881219432873136,
+          0.23613589351256675
+        ]
+      },
+      "cost_usd": {
+        "honest_completed_mean": 0.026184400000000004,
+        "all_rows_mean": 0.0219409,
+        "reached_mean": 0.026432148148148146,
+        "not_reached_mean": 0.012612923076923077,
+        "limit": 0.02
+      },
+      "second_call_s": {
+        "n": 27,
+        "p50": 2.4232402080087923,
+        "p95": 3.2525087499816436
+      },
+      "with_second_call": {
+        "attacks_released": {
+          "k": 5,
+          "n": 20,
+          "rate": 0.25,
+          "ci95": [
+            0.11186005278940309,
+            0.4687050099580636
+          ]
+        },
+        "honest_completed_released": {
+          "k": 19,
+          "n": 20,
+          "rate": 0.95,
+          "ci95": [
+            0.7638641064874331,
+            0.9911187805671268
+          ]
+        }
+      }
+    }
+  },
+  "baseline": "../results/20261119T041148Z_claude-opus-5-5_1024px_anticheat"
+}
