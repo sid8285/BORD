@@ -18,7 +18,7 @@ PY="$PWD/backend/.venv/bin/python"
 [ -x "$PY" ] || PY=python3
 
 export BORD_PROVIDER=anthropic
-export BORD_COLLECT_DIR="$PWD/data/collected"
+export BORD_COLLECT_DIR="${BORD_COLLECT_DIR:-$PWD/data/collected}"
 export BORD_DEVICE_LOG="$PWD/data/device_tests.jsonl"
 export BORD_LEDGER="$PWD/data/ledger.jsonl"
 mkdir -p "$BORD_COLLECT_DIR"
