@@ -124,3 +124,15 @@ def test_second_call_value_counts_only_unflagged_overturns():
     assert out["overturned_and_not_already_flagged"]["pair_ids"] == ["a"]
     assert out["second_call_timeouts"]["n"] == 1
     assert abs(out["cost_usd"]["honest_completed_mean"] - 0.015) < 1e-9
+
+
+def test_app_uses_the_fixed_checkpoint6_cuts(monkeypatch):
+    from bord.api import create_app
+
+    monkeypatch.delenv("BORD_TASK_SCENE_MIN", raising=False)
+    monkeypatch.delenv("BORD_SCENE_MAX", raising=False)
+    from bord.api import _env_anticheat
+    cfg = _env_anticheat().config
+    assert cfg.task_scene_min == 0.35 and cfg.scene_max_score == 0.95
+    monkeypatch.setenv("BORD_SCENE_MAX", "off")
+    assert _env_anticheat().config.scene_max_score is None

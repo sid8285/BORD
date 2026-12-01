@@ -108,6 +108,11 @@ class SubmissionRequest(BaseModel):
     after_capture_id: str
 
 
+# Checkpoint 6 cuts, fixed on 2026-12-01 BEFORE the new tasks were collected, so Assumption 6 is
+# judged on tasks they were not chosen on. task_scene_min: results/task_scene_20261201T035815Z;
+# scene_max ("too similar to be a re-shot"): results/anticheat_20261201T035841Z. "off" disables.
+TASK_SCENE_MIN = 0.35
+SCENE_MAX = 0.95
 CLAUDE_IMAGE_SIDE = "1024"  # long side sent to Claude for the pair verdict (Assumption 2)
 SESSION_RELEASE_MIN = 0.8   # time-spread: confidence needed to return the wager
 SESSION_FORFEIT_MIN = 0.8   # ... and to donate it; in between the user is asked for more evidence
@@ -235,10 +240,12 @@ def _default_second_verifier():
 
 def _env_anticheat() -> AntiCheat:
     """The default checks, with the Checkpoint 6 cuts when the environment sets them."""
-    def cut(name: str) -> float | None:
-        return float(os.environ[name]) if os.environ.get(name) else None
+    def cut(name: str, default: float) -> float | None:
+        value = os.environ.get(name, str(default))
+        return None if value in ("", "off") else float(value)
 
-    return AntiCheat(AntiCheatConfig(task_scene_min=cut("BORD_TASK_SCENE_MIN"), scene_max_score=cut("BORD_SCENE_MAX")))
+    return AntiCheat(AntiCheatConfig(task_scene_min=cut("BORD_TASK_SCENE_MIN", TASK_SCENE_MIN),
+                                     scene_max_score=cut("BORD_SCENE_MAX", SCENE_MAX)))
 
 
 def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeStore | None = None,

@@ -20,7 +20,10 @@ def smooth_scene(seed: int, size: tuple[int, int] = (320, 240)) -> Image.Image:
 
 
 def changed(img: Image.Image) -> Image.Image:
-    out = img.copy()
+    """A hand-held re-shot: the frame moves a little and one object changes. (Checkpoint 6: a
+    pixel-identical frame plus a patch is how an in-place AI edit looks, which the app now flags.)"""
+    w, h = img.size
+    out = img.resize((w + 24, h + 18), Image.Resampling.BICUBIC).crop((14, 10, 14 + w, 10 + h))
     ImageDraw.Draw(out).rectangle([140, 100, 175, 130], fill=(250, 250, 250))
     return out
 
