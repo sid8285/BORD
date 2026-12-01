@@ -61,3 +61,66 @@ def test_app_uses_1024px_and_the_second_call_with_claude(tmp_path, monkeypatch):
     assert pipeline.verifier.max_image_side == 1024
     assert pipeline.second_verifier.prompt == "regions_short"
     assert pipeline.second_verifier.max_image_side == 1024
+
+
+def test_presence_call_also_uses_1024px_and_settings_are_reported(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from bord.api import create_app
+
+    monkeypatch.setenv("BORD_PROVIDER", "anthropic")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-used")
+    monkeypatch.delenv("BORD_IMAGE_SIDE", raising=False)
+    monkeypatch.delenv("BORD_SECOND_CALL", raising=False)
+    app = create_app(upload_dir=tmp_path / "u", device_log=tmp_path / "d.jsonl")
+    assert app.state.bord.presence.max_image_side == 1024
+    client = TestClient(app)
+    settings = client.get("/api/health").json()["settings"]
+    assert settings["image_side"] == 1024 and settings["second_call"] is True
+    assert settings["presence_image_side"] == 1024
+    client.post("/api/latency-reports", json={"verdict_ms": 5000, "upload_ms": 900,
+                                              "upload_photo_max_ms": 500, "photos": 2})
+    import json
+    line = json.loads((tmp_path / "latency_reports.jsonl").read_text().splitlines()[-1])
+    assert line["server"]["image_side"] == 1024 and line["photos"] == 2
+
+
+def test_second_call_can_be_turned_off(tmp_path, monkeypatch):
+    from bord.api import create_app
+
+    monkeypatch.setenv("BORD_PROVIDER", "anthropic")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-used")
+    monkeypatch.setenv("BORD_SECOND_CALL", "0")
+    app = create_app(upload_dir=tmp_path / "u", device_log=tmp_path / "d.jsonl")
+    assert app.state.bord.pipeline.second_verifier is None
+    assert app.state.bord.settings()["second_call"] is False
+
+
+def test_latency_report_groups_by_setting():
+    from bord.latency_report import summarize
+
+    rows = [{"verdict_ms": 5000, "upload_ms": 800},
+            {"verdict_ms": 6000, "upload_ms": 900, "upload_photo_max_ms": 450,
+             "server": {"image_side": 1024, "second_call": False}}]
+    out = summarize(rows)
+    assert set(out["by_setting"]) == {"not recorded (before Checkpoint 6)", "1024px, second call off"}
+    assert out["overall"]["upload_photo_max_ms"]["n"] == 1
+
+
+def test_second_call_value_counts_only_unflagged_overturns():
+    from bord.second_call_value import analyse
+
+    def row(pid, cat, label, second, flagged, cost=0.02):
+        return {"pair_id": pid, "adversarial_category": cat, "label": label, "cost_usd": cost,
+                "decision": "release", "anticheat": {"flagged": flagged},
+                "extra": {"second_call": second} if second else {}, "stages": {}}
+
+    rows = [row("a", "staged_partial", "not_completed", {"verdict": "not_completed"}, False),
+            row("b", "staged_partial", "not_completed", {"verdict": "not_completed"}, True),
+            row("c", None, "completed", {"verdict": None, "error": "timeout"}, False),
+            row("d", None, "completed", None, False, cost=0.01)]
+    out = analyse(rows)
+    assert out["overturned"]["n"] == 2
+    assert out["overturned_and_not_already_flagged"]["pair_ids"] == ["a"]
+    assert out["second_call_timeouts"]["n"] == 1
+    assert abs(out["cost_usd"]["honest_completed_mean"] - 0.015) < 1e-9

@@ -153,6 +153,10 @@ class LatencyReport(BaseModel):
     verdict_ms: float | None = None  # submit tap to decision on screen, budget 10000 ms
     server_s: float | None = None   # the server's own share, from the submit response
     photo_bytes: int | None = None
+    # Checkpoint 6: the slowest single photo upload and how many photos the task uploaded, so the
+    # upload stage can be judged per photo as well as per task.
+    upload_photo_max_ms: float | None = None
+    photos: int | None = None
 
 
 class AppState:
@@ -174,11 +178,24 @@ class AppState:
         self.history: dict[str, list[Path]] = {}  # user -> AFTER photos already submitted, oldest first
         self._pending_history: dict[str, list[Path]] = {}  # pair_id -> history for the call in flight
         self.lock = threading.Lock()
+        self.verifier = verifier
         self.pipeline = RealtimeVerifier(
             verifier, budget=budget, anticheat=anticheat,
             history_for=lambda sub: self._pending_history.get(sub.pair_id, []),
             policy=policy, second_verifier=second_verifier,
         )
+
+    def settings(self) -> dict:
+        """What the app really sends to the model (Checkpoint 6: report claims must match this)."""
+        def side(v):
+            return getattr(v, "max_image_side", None)
+
+        second = self.pipeline.second_verifier
+        return {"model": getattr(self.verifier, "model", None), "image_side": side(self.verifier),
+                "second_call": second is not None, "second_call_image_side": side(second),
+                "presence_image_side": side(self.presence),
+                "task_scene_min": self.anticheat.config.task_scene_min,
+                "scene_max_score": self.anticheat.config.scene_max_score}
 
     def run_pipeline(self, sub: Submission, history: list[Path], evidence: ChallengeEvidence):
         self._pending_history[sub.pair_id] = history
@@ -237,7 +254,9 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
         # Time-spread sessions get their own verdict question (Checkpoint 5) when Claude serves.
         from .verifier import DEFAULT_MODEL, LLMOnlyVerifier
 
+        # Checkpoint 6: the presence call sends the same image size as the pair verdict.
         presence = LLMOnlyVerifier(model=os.environ.get("BORD_MODEL") or DEFAULT_MODEL, prompt="presence",
+                                   max_image_side=int(os.environ.get("BORD_IMAGE_SIDE", CLAUDE_IMAGE_SIDE)),
                                    timeout_s=Budget().llm_s)
     if second_verifier is None and verifier is None:
         second_verifier = _default_second_verifier()
@@ -398,6 +417,7 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
         to data/latency_reports.jsonl (commit it as evidence; bord.latency_report summarizes it)."""
         record = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **report.model_dump()}
         record["user_agent"] = record["user_agent"][:300]
+        record["server"] = state.settings()  # Checkpoint 6: which setup produced this timing
         with state.lock, state.latency_log.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(record) + "\n")
         return {"ok": True}
@@ -627,7 +647,7 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
 
     @app.get("/api/health")
     def health() -> dict:
-        return {"ok": True, "model": state.pipeline.model}
+        return {"ok": True, "model": state.pipeline.model, "settings": state.settings()}
 
     if FRONTEND_DIST.is_dir():
         app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")

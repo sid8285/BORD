@@ -22,6 +22,8 @@ function report(label, timings, verdictMs, response) {
     label,
     checks_ms: Math.max(...timings.map((x) => x.checks_ms)),
     upload_ms: timings.filter((x) => x.role !== "checkin").reduce((s, x) => s + x.upload_ms, 0),
+    upload_photo_max_ms: Math.max(...timings.filter((x) => x.role !== "checkin").map((x) => x.upload_ms), 0),
+    photos: timings.filter((x) => x.role !== "checkin").length,
     verdict_ms: verdictMs,
     server_s: response.server_s,
     photo_bytes: timings.reduce((s, x) => s + x.photo_bytes, 0),
