@@ -109,7 +109,7 @@ class SubmissionRequest(BaseModel):
 
 
 # Checkpoint 6 cuts, fixed on 2026-12-01 BEFORE the new tasks were collected, so Assumption 6 is
-# judged on tasks they were not chosen on. task_scene_min: results/task_scene_20261201T035815Z;
+# judged on tasks they were not chosen on. task_scene_min: results/task_scene_20261201T040121Z;
 # scene_max ("too similar to be a re-shot"): results/anticheat_20261201T035841Z. "off" disables.
 TASK_SCENE_MIN = 0.35
 SCENE_MAX = 0.95

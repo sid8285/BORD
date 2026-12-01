@@ -82,6 +82,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.since:
         rows = [r for r in rows if r.get("at", "") >= args.since]
     summary = summarize(rows)
+    if args.since:
+        summary["since"] = args.since  # bord.verify_outputs applies the same filter
     out = args.out / f"latency_{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
     out.mkdir(parents=True, exist_ok=True)
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")

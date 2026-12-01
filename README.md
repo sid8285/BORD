@@ -55,7 +55,7 @@ Every later command runs from `backend/` with the virtual environment active.
 python -m pytest -q
 ```
 
-Expected last line: `200 passed` followed by the time (about 3 s). The tests are offline: the
+Expected last line: `205 passed` followed by the time (about 3 s). The tests are offline: the
 verdict model, Stripe and the clock are faked.
 
 ### Step 2. Recompute every committed result
@@ -64,7 +64,7 @@ verdict model, Stripe and the clock are faked.
 python -m bord.verify_outputs
 ```
 
-Expected output: one `[PASS]` line per committed result, then `23/23 checks passed`, and exit code 0.
+Expected output: one `[PASS]` line per committed result, then `30/30 checks passed`, and exit code 0.
 Each line recomputes one result from committed inputs and compares it with the committed file
 (floats to 1e-9, counts exactly):
 
@@ -175,9 +175,18 @@ variant, which is too slow for the 6.5 s LLM budget.
 
 ## Final delivery (Checkpoint 6)
 
-All from `backend/`. The app now sends 1024 px images to Claude and makes the per-region second call;
-`BORD_IMAGE_SIDE` and `BORD_SECOND_CALL=0` override this. `BORD_TASK_SCENE_MIN` and `BORD_SCENE_MAX`
-set the new scene cuts (both off by default).
+All from `backend/`. With `BORD_PROVIDER=anthropic` the app sends 1024 px images to Claude on every
+call (pair verdict, second call and time-spread presence) and makes the per-region second call;
+`BORD_IMAGE_SIDE` and `BORD_SECOND_CALL=0` override this. The Checkpoint 6 scene cuts are on by
+default (task pairs 0.35, single-scene "too similar" above 0.95); `BORD_TASK_SCENE_MIN=off` and
+`BORD_SCENE_MAX=off` turn them off. `GET /api/health` and every phone latency report record the
+settings the app actually ran with, and `scripts/serve_phone.sh` prints them at start.
+
+What the second call adds on its own, and its cost for honest users:
+
+```bash
+python -m bord.second_call_value --run ../results/20261119T042153Z_claude-opus-5-5_1024px_anticheat_second ../results/20261119T040851Z_claude-opus-5-5_1024px_anticheat_second --baseline ../results/20261119T041148Z_claude-opus-5-5_1024px_anticheat --out ../results
+```
 
 ```bash
 python -m bord.demo
@@ -189,6 +198,12 @@ python -m bord.final_report --run ../results/20261119T042153Z_claude-opus-5-5_10
 
 ```bash
 python -m bord.task_scene_calibrate --data ../data ../data/collected --out ../results
+```
+
+The "too similar" flag on the manifest, with no model calls:
+
+```bash
+python -m bord.anticheat_eval --manifest ../data/manifest.csv --scene-max 0.95 --out ../results
 ```
 
 The AI-image detector comparison needs `pip install -r requirements-detector.txt` and downloads two

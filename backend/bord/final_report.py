@@ -17,6 +17,7 @@ from pathlib import Path
 from .evaluate import _proportion
 
 COST_LIMIT = 0.02
+REPO = Path(__file__).resolve().parents[2]
 
 
 def load_run(run: Path) -> tuple[dict, list[dict]]:
@@ -55,6 +56,19 @@ def _rate(p: dict) -> str:
     return f"{p['k']}/{p['n']} = {p['rate']:.0%} [{lo:.0%}, {hi:.0%}]"
 
 
+def header(run: Path, latency: Path) -> str:
+    """First line of the report: its inputs, so bord.verify_outputs can rebuild it (Checkpoint 6)."""
+    return f"<!-- bord.final_report --run results/{run.name} --latency results/{latency.name} -->"
+
+
+def rebuild(doc: Path) -> str:
+    first = doc.read_text(encoding="utf-8").splitlines()[0].split()
+    run, latency = (REPO / first[first.index(flag) + 1] for flag in ("--run", "--latency"))
+    _, rows = load_run(run)
+    lat = json.loads((latency / "summary.json").read_text(encoding="utf-8"))
+    return header(run, latency) + "\n" + render(run.name, rows, lat)
+
+
 def render(run_name: str, rows: list[dict], latency: dict) -> str:
     cost = cost_breakdown(rows)
     honest = [r for r in rows if r.get("label") == "completed" and not r.get("adversarial_category")]
@@ -83,7 +97,8 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
     _, rows = load_run(args.run)
     latency = json.loads((args.latency / "summary.json").read_text(encoding="utf-8"))
-    args.out.write_text(render(args.run.name, rows, latency), encoding="utf-8")
+    args.out.write_text(header(args.run, args.latency) + "\n" + render(args.run.name, rows, latency),
+                        encoding="utf-8")
     print(f"wrote {args.out}")
     return 0
 

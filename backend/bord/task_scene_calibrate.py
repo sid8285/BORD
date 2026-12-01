@@ -21,6 +21,7 @@ from .anticheat import AntiCheatConfig
 from .evaluate import _proportion
 from .imaging import load_thumb, scene_similarity
 
+REPO = Path(__file__).resolve().parents[2]
 CUTS = tuple(round(0.05 * i, 2) for i in range(2, 13))  # 0.10 .. 0.60
 
 
@@ -89,6 +90,8 @@ def main(argv: list[str] | None = None) -> int:
     negatives = [similarity(a["pairs"][0][0], b["pairs"][0][1]) for a in tasks for b in tasks
                  if a["task_id"] != b["task_id"]]
     summary = summarize(scored, negatives, args.max_task_flag)
+    # Checkpoint 6: record the inputs so bord.verify_outputs can recompute this run.
+    summary["data"] = [Path(d).resolve().relative_to(REPO).as_posix() for d in args.data]
     out = args.out / f"task_scene_{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
     out.mkdir(parents=True, exist_ok=True)
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
