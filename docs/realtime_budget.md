@@ -49,3 +49,20 @@ The first request after Ollama starts also loads the weights, which takes second
 - On the real CP2 photos (iPhone 16 Pro, up to 5712×4284), preprocessing both photos of a submission took 0.20 s at p95 (`stage_latency_s.preprocess_s`, run `20261012T012236Z`), within the 0.5 s stage budget.
 - The LLM stage (Qwen3-VL 8B through Ollama on an Apple M4 Pro, 48 GB) took 9.60 s at p50 and 10.42 s at p95 with the timeout relaxed to 60 s (run `20261012T012236Z`). That is over the 6.5 s stage budget and the 8 s Assumption 2 threshold (Broken).
 - Under the real budget (run `20261012T011713Z`), every one of the 46 submissions hit the 6.5 s timeout and ended as a hold, with a server p95 of 6.70 s. No deadline was missed and no money would have moved.
+
+## Checkpoint 6: one definition of the budget
+
+Checkpoint 5 counted the upload (stage 2) inside the 10 s while `docs/results_cp5.md` said uploads
+are not on the verdict path. From Checkpoint 6 there is one definition:
+
+- **Verdict deadline: 10 s at p95 from the submit tap to the decision on screen** (`verdict_ms` in
+  the phone latency reports). The server's share stays 8.0 s (`Budget.server_deadline_s`); the other
+  2 s cover the submit request's round trip and drawing the result.
+- **Stages 1 and 2 run at capture time, before the submit tap**, once per photo, so they are judged
+  per photo: capture checks 1 s and upload 1 s for each photo (`checks_ms` and
+  `upload_photo_max_ms`, the slowest photo of a task). They are not part of the 10 s.
+- The phone now uploads at most 1024 px on the long side (`frontend/src/camera.js`,
+  `UPLOAD_MAX_SIDE`), the size the server sends to the model, about a third of the bytes of a
+  full 1920 px frame. Stage 3 still decodes and re-encodes each photo but no longer has to shrink it.
+
+`bord.latency_report` still reports the summed `upload_ms` per task, for comparison with Checkpoint 5.

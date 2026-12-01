@@ -176,8 +176,9 @@ variant, which is too slow for the 6.5 s LLM budget.
 ## Final delivery (Checkpoint 6)
 
 All from `backend/`. With `BORD_PROVIDER=anthropic` the app sends 1024 px images to Claude on every
-call (pair verdict, second call and time-spread presence) and makes the per-region second call;
-`BORD_IMAGE_SIDE` and `BORD_SECOND_CALL=0` override this. The Checkpoint 6 scene cuts are on by
+call (pair verdict and time-spread presence). The per-region second call is off by default since
+Checkpoint 6 (see the analysis below); `BORD_SECOND_CALL=1` turns it on and `BORD_IMAGE_SIDE` changes
+the size. The phone uploads photos at most 1024 px on the long side. The Checkpoint 6 scene cuts are on by
 default (task pairs 0.35, single-scene "too similar" above 0.95); `BORD_TASK_SCENE_MIN=off` and
 `BORD_SCENE_MAX=off` turn them off. `GET /api/health` and every phone latency report record the
 settings the app actually ran with, and `scripts/serve_phone.sh` prints them at start.
