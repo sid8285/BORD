@@ -48,7 +48,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel
 
-from .anticheat import AntiCheat, ChallengeEvidence
+from .anticheat import AntiCheat, AntiCheatConfig, ChallengeEvidence
 from .browser_checks import browser_report
 from .collect import record as collect_task
 from .challenge import ROLES, ChallengeStore, Redemption
@@ -108,6 +108,7 @@ class SubmissionRequest(BaseModel):
     after_capture_id: str
 
 
+CLAUDE_IMAGE_SIDE = "1024"  # long side sent to Claude for the pair verdict (Assumption 2)
 SESSION_RELEASE_MIN = 0.8   # time-spread: confidence needed to return the wager
 SESSION_FORFEIT_MIN = 0.8   # ... and to donate it; in between the user is asked for more evidence
 
@@ -192,8 +193,9 @@ def _default_verifier():
         # Claude through the Anthropic API (ANTHROPIC_API_KEY), the model of the CP3 to CP5 runs.
         from .verifier import DEFAULT_MODEL, LLMOnlyVerifier
 
+        # 1024 px is the Checkpoint 5 setting the cost and latency runs were made with.
         return LLMOnlyVerifier(model=os.environ.get("BORD_MODEL") or DEFAULT_MODEL,
-                               max_image_side=int(os.environ.get("BORD_IMAGE_SIDE", "1568")),
+                               max_image_side=int(os.environ.get("BORD_IMAGE_SIDE", CLAUDE_IMAGE_SIDE)),
                                timeout_s=Budget().llm_s)
     return QwenVerifier(
         provider=os.environ.get("BORD_PROVIDER", "ollama"),
@@ -201,6 +203,25 @@ def _default_verifier():
         max_image_side=int(os.environ.get("BORD_IMAGE_SIDE", "1568")),
         timeout_s=Budget().llm_s,
     )
+
+
+def _default_second_verifier():
+    """The short per-region second call (Assumption 7) when Claude serves; BORD_SECOND_CALL=0 turns it off."""
+    if os.environ.get("BORD_PROVIDER") != "anthropic" or os.environ.get("BORD_SECOND_CALL", "1") == "0":
+        return None
+    from .verifier import DEFAULT_MODEL, LLMOnlyVerifier
+
+    return LLMOnlyVerifier(model=os.environ.get("BORD_MODEL") or DEFAULT_MODEL, prompt="regions_short",
+                           max_image_side=int(os.environ.get("BORD_IMAGE_SIDE", CLAUDE_IMAGE_SIDE)),
+                           timeout_s=Budget().llm_s)
+
+
+def _env_anticheat() -> AntiCheat:
+    """The default checks, with the Checkpoint 6 cuts when the environment sets them."""
+    def cut(name: str) -> float | None:
+        return float(os.environ[name]) if os.environ.get(name) else None
+
+    return AntiCheat(AntiCheatConfig(task_scene_min=cut("BORD_TASK_SCENE_MIN"), scene_max_score=cut("BORD_SCENE_MAX")))
 
 
 def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeStore | None = None,
@@ -218,13 +239,15 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
 
         presence = LLMOnlyVerifier(model=os.environ.get("BORD_MODEL") or DEFAULT_MODEL, prompt="presence",
                                    timeout_s=Budget().llm_s)
+    if second_verifier is None and verifier is None:
+        second_verifier = _default_second_verifier()
     if policy is None and os.environ.get("BORD_POLICY"):
         policy = Policy.load(Path(os.environ["BORD_POLICY"]))
     state = AppState(
         verifier or _default_verifier(),
         upload_dir or Path(os.environ.get("BORD_UPLOADS", "uploads")),
         store or ChallengeStore(),
-        anticheat or AntiCheat(),
+        anticheat or _env_anticheat(),
         Budget(),
         device_log or Path(os.environ.get("BORD_DEVICE_LOG", "../data/device_tests.jsonl")),
         tasks or TaskStore(),

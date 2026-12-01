@@ -55,7 +55,7 @@ Every later command runs from `backend/` with the virtual environment active.
 python -m pytest -q
 ```
 
-Expected last line: `195 passed` followed by the time (about 3 s). The tests are offline: the
+Expected last line: `200 passed` followed by the time (about 3 s). The tests are offline: the
 verdict model, Stripe and the clock are faked.
 
 ### Step 2. Recompute every committed result
@@ -172,6 +172,29 @@ a line to `data/latency_reports.jsonl`; multi-view and time-spread tasks are als
 **Local Qwen3-VL instead of Claude** (the $0 option): install Ollama, `ollama pull qwen3-vl:8b-instruct`,
 then run any evaluation above with `--provider ollama`. The untagged `qwen3-vl:8b` is the thinking
 variant, which is too slow for the 6.5 s LLM budget.
+
+## Final delivery (Checkpoint 6)
+
+All from `backend/`. The app now sends 1024 px images to Claude and makes the per-region second call;
+`BORD_IMAGE_SIDE` and `BORD_SECOND_CALL=0` override this. `BORD_TASK_SCENE_MIN` and `BORD_SCENE_MAX`
+set the new scene cuts (both off by default).
+
+```bash
+python -m bord.demo
+```
+
+```bash
+python -m bord.final_report --run ../results/20261119T042153Z_claude-opus-5-5_1024px_anticheat_second --latency ../results/latency_20261119T040116Z --out ../docs/final_report.md
+```
+
+```bash
+python -m bord.task_scene_calibrate --data ../data ../data/collected --out ../results
+```
+
+The AI-image detector comparison needs `pip install -r requirements-detector.txt` and downloads two
+models: `python -m bord.detector_compare --manifest ../data/manifest.csv --out ../results`.
+
+The changed-assumption analysis is in [docs/changed_assumption_a2.md](docs/changed_assumption_a2.md).
 
 ## If something fails
 

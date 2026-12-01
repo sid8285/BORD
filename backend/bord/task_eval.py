@@ -47,7 +47,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from .anticheat import AntiCheat
+from .anticheat import AntiCheat, AntiCheatConfig
 from .dataset import Submission
 from .evaluate import _check, _proportion, _significant, host_info
 from .realtime import FORFEIT, HOLD, RELEASE, Budget, RealtimeVerifier
@@ -270,16 +270,20 @@ def cmd_run(args) -> int:
                     rows.append((data, row))
     if args.attacks:
         rows += swapped_checkin_attacks(rows)
-    anticheat = AntiCheat()
+    anticheat = AntiCheat(AntiCheatConfig(task_scene_min=args.task_scene_min))
     presence = None
+    second = None
     if args.provider == "anthropic":
         from .verifier import LLMOnlyVerifier
-        model = LLMOnlyVerifier(timeout_s=Budget().llm_s)
+        model = LLMOnlyVerifier(timeout_s=Budget().llm_s, max_image_side=args.max_image_side)
+        if args.second_call:
+            second = LLMOnlyVerifier(timeout_s=Budget().llm_s, prompt="regions_short",
+                                     max_image_side=args.max_image_side)
         if not args.no_presence:
             presence = LLMOnlyVerifier(prompt="presence", timeout_s=Budget().llm_s)
     else:
         model = _AlwaysCompleted()
-    pipeline = RealtimeVerifier(model, anticheat=anticheat)
+    pipeline = RealtimeVerifier(model, anticheat=anticheat, second_verifier=second)
     started = datetime.now(timezone.utc)
     out_dir = args.out / ("tasks_" + started.strftime("%Y%m%dT%H%M%SZ") + f"_{model.model}")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -297,6 +301,7 @@ def cmd_run(args) -> int:
     summary = {"run": {"started_at": started.isoformat(), "provider": args.provider, "model": model.model,
                        "host": host_info(), "tasks": len(records),
                        "data": [str(d) for d in args.data], "presence": presence is not None,
+                       "max_image_side": args.max_image_side, "second_call": second is not None,
                        "anticheat": __import__("dataclasses").asdict(anticheat.config)},
                "assumption_6": {"threshold": A6_MAX_FALSE_HOLD, "min_per_type": A6_MIN_PER_TYPE,
                                 **summarize([r for r in records if not r.get("attack")])},
@@ -326,6 +331,11 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--no-presence", action="store_true",
                    help="judge time-spread sessions by the before/after verdict, as at Checkpoint 4")
     r.add_argument("--provider", choices=["none", "anthropic"], default="none")
+    r.add_argument("--max-image-side", default=1024, type=int, help="long side sent to Claude, as the app sends it")
+    r.add_argument("--second-call", action=argparse.BooleanOptionalAction, default=True,
+                   help="run the per-region second call after a 'completed' verdict, as the app does")
+    r.add_argument("--task-scene-min", type=float,
+                   help="before/after scene cut for task pairs (bord.task_scene_calibrate)")
     args = parser.parse_args(argv)
     return cmd_plan(args) if args.cmd == "plan" else cmd_run(args)
 

@@ -66,6 +66,13 @@ class AntiCheatConfig:
     # sessions it is reported on, so the false-hold rate it gives is an in-sample number.
     checkin_scene_min: float = 0.30
     ai_min_score: float = 0.5
+    # Checkpoint 6: the before/after cut for multi_view and time_spread pairs, calibrated by
+    # bord.task_scene_calibrate. None keeps scene_min_score.
+    task_scene_min: float | None = None
+    # Checkpoint 6: "too similar to be a re-shot". A single-scene AFTER photo that keeps the
+    # BEFORE photo's framing almost exactly is how an in-place AI edit looks. None turns it off;
+    # 0.95 is the candidate (highest honest score in the CP5 full run: 0.94 of 50 pairs).
+    scene_max_score: float | None = None
     min_gap_s: float = 2.0
     max_gap_s: float = 3600.0
     use_metadata: bool = True  # report the diagnostic file_metadata signal
@@ -198,9 +205,16 @@ class AntiCheat:
 
     def _scene(self, sub: Submission) -> Signal:
         sim = scene_similarity(load_thumb(sub.before_path), load_thumb(sub.after_path))
-        return Signal("scene_consistency", sim["score"] < self.config.scene_min_score, sim["score"],
+        cfg = self.config
+        low = cfg.scene_min_score
+        if sub.task_type in ("multi_view", "time_spread") and cfg.task_scene_min is not None:
+            low = cfg.task_scene_min
+        high = cfg.scene_max_score if sub.task_type == "single_scene" else None
+        too_similar = high is not None and sim["score"] > high
+        limits = f"flag below {low}" + ("" if high is None else f" or above {high}")
+        return Signal("scene_consistency", sim["score"] < low or too_similar, sim["score"],
                       f"similarity {sim['score']:.2f} (luminance correlation {sim['correlation']:.2f}, "
-                      f"colour overlap {sim['histogram']:.2f}; flag below {self.config.scene_min_score})")
+                      f"colour overlap {sim['histogram']:.2f}; {limits})")
 
     def _ai_image(self, sub: Submission) -> Signal:
         if self.detector is None:
