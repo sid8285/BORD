@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Serve the BORD app to a phone for data collection (Checkpoint 5).
+# Serve the BORD app to a phone (Checkpoint 5; tunnel fallback and settings printout, Checkpoint 6).
 #
 #   ANTHROPIC_API_KEY=... scripts/serve_phone.sh
 #
 # Builds the frontend, starts the API on port 8000 (it also serves frontend/dist), and opens a
-# cloudflared quick tunnel, because getUserMedia needs https on a phone. Open the printed
-# https://....trycloudflare.com address in Safari on the phone. Every multi-view and time-spread
-# task done in the app is copied to data/collected/ (bord.collect), and every submission appends a
-# phone latency report to data/latency_reports.jsonl. Stop with Ctrl-C.
+# cloudflared quick tunnel (or localhost.run if cloudflared fails), because getUserMedia needs
+# https on a phone. Open the printed https address in the phone's browser. Every multi-view and
+# time-spread task done in the app is copied to $BORD_COLLECT_DIR (default data/collected/,
+# bord.collect), and every submission appends a phone latency report to data/latency_reports.jsonl.
+# Stop with Ctrl-C.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${ANTHROPIC_API_KEY:?set ANTHROPIC_API_KEY first (the app verifies with Claude)}"

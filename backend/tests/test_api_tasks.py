@@ -209,7 +209,12 @@ def test_multi_view_needs_one_capture_per_angle(tmp_path):
     assert api.c.get(f"/api/tasks/{task['id']}", params={"user_id": "u1"}).json()["status"] == "active"
 
 
-def test_multi_view_with_one_photo_for_every_angle_is_held(tmp_path):
+def test_multi_view_with_one_photo_for_every_angle_is_held(tmp_path, monkeypatch):
+    # The stamped challenge code changes a few bits of the 64-bit hash, so with random codes this
+    # synthetic photo, stamped twice, fell under the 4-bit cut about 1 time in 75 (Checkpoint 6
+    # review). Fixed codes make the test about the duplicate-view rule, not about which codes came up.
+    from bord import challenge
+    monkeypatch.setattr(challenge.secrets, "choice", random.Random(0).choice)
     api = Api(tmp_path)
     task = api.create(task_type="multi_view", n_views=2)
     scene = smooth_scene(10)
@@ -327,3 +332,66 @@ def test_app_tasks_are_collected_in_the_tasks_jsonl_schema(tmp_path, monkeypatch
     for path in [v[k] for v in rows[0]["views"] for k in ("before", "after")] + t["checkins"] + [t["before"], t["after"]]:
         assert (tmp_path / "collected" / path).stat().st_size > 0
     assert rows[1]["app"]["decision"] in ("release", "hold", "forfeit", "request_more")
+
+
+class FakePresence:
+    """The presence verdict for a whole session; counts its calls and can take 'seconds' on a clock."""
+    model = "fake"
+    prompt = "presence"
+    max_image_side = 1024
+
+    def __init__(self, clock=None, takes_s=0.0):
+        self.calls, self.timeouts, self.clock, self.takes_s = 0, [], clock, takes_s
+
+    def verify_session(self, task_id, description, start_path, checkin_paths, timeout_s=None):
+        self.calls += 1
+        self.timeouts.append(timeout_s)
+        if self.clock is not None:
+            self.clock[0] += self.takes_s
+        return VerifierResult(f"{task_id}-session", "completed", 0.95, "at the activity", self.takes_s,
+                              100, 10, 0.01, "fake", stages={"llm_s": self.takes_s})
+
+
+class CountingModel(FakeModel):
+    def __init__(self):
+        super().__init__(("completed",))
+        self.calls = 0
+
+    def call(self, sub, content, timeout_s):
+        self.calls += 1
+        return super().call(sub, content, timeout_s)
+
+
+def _time_spread_session(tmp_path, monkeypatch, takes_s):
+    monkeypatch.setattr(task_checks, "file_dhash", lambda p: hash(str(p)) & ((1 << 64) - 1) | (1 << 40))
+    api = Api(tmp_path)
+    model, server_clock = CountingModel(), [0.0]
+    presence = FakePresence(server_clock, takes_s)
+    api.app = create_app(model, tmp_path / "uploads2", ChallengeStore(clock=lambda: api.t[0]),
+                         device_log=tmp_path / "d.jsonl", tasks=api.tasks, holds=api.holds, presence=presence)
+    api.app.state.bord.pipeline.clock = lambda: server_clock[0]
+    api.c = TestClient(api.app)
+    task = api.create(task_type="time_spread", session_s=1200, n_checkins=3, deadline_s=7200)
+    base = smooth_scene(5)
+    b, _ = api.capture("before", base)
+    api.c.post(f"/api/tasks/{task['id']}/session", json={"user_id": "u1"})
+    server_task = api.tasks.get(task["id"])
+    for i in range(3):
+        api.t[0] = server_task.session_started_at + server_task.checkin_offsets[i] + 5
+        cap, _ = api.capture("checkin", changed(base))
+        api.c.post(f"/api/tasks/{task['id']}/checkins", json={"user_id": "u1", "capture_id": cap})
+    api.t[0] = server_task.session_started_at + 1200 + 1
+    a, _ = api.capture("after", changed(base))
+    return api.submit(task["id"], [b], [a]).json(), model, presence
+
+
+def test_time_spread_makes_one_model_call_the_presence_call(tmp_path, monkeypatch):
+    r, model, presence = _time_spread_session(tmp_path, monkeypatch, takes_s=2.0)
+    assert r["decision"] == "release", r
+    assert model.calls == 0 and presence.calls == 1  # Checkpoint 6: no paid before/after call
+    assert presence.timeouts[0] <= 6.5 and r["pairs"][0]["server_s"] == 2.0
+
+
+def test_time_spread_presence_past_the_server_deadline_is_held(tmp_path, monkeypatch):
+    r, model, presence = _time_spread_session(tmp_path, monkeypatch, takes_s=9.0)
+    assert r["decision"] == "hold" and r["pairs"][0]["deadline_missed"], r

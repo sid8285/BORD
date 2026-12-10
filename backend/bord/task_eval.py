@@ -134,17 +134,19 @@ def evaluate_task(row: dict, data: Path, pipeline: RealtimeVerifier, anticheat: 
                     task.checkins[i] = {"capture_id": path, "received_at": t, "path": str(data / path)}
                     break
         subs = [_sub(row["task_id"], 0, task_type, row["description"], before, after)]
-        results = [pipeline.verify(subs[0])]
         extra = check_time_spread(task, before, anticheat.config)
         if presence is not None and task.checkins:
-            # Checkpoint 5, as the app does it (bord.api submit_task): the session's own verdict
-            # question decides, and the before/after pair contributes only its anti-cheating flags.
+            # As the app does it (bord.api submit_task): the session's own verdict question decides,
+            # and the before/after pair contributes only its anti-cheating flags. Checkpoint 6: that
+            # pair makes no model call, and the presence call runs inside the 8 s server deadline.
             from .api import session_decision
 
-            session = presence.verify_session(row["task_id"], row["description"], before,
-                                              [Path(task.checkins[i]["path"]) for i in sorted(task.checkins)],
-                                              Budget().llm_s)
-            decision = session_decision(session, any(r.anticheat.get("flagged") for r in results))
+            session = pipeline.verify_session(subs[0], None, presence, before,
+                                              [Path(task.checkins[i]["path"]) for i in sorted(task.checkins)])
+            results = [session]
+            decision = session_decision(session, bool(session.anticheat.get("flagged")))
+            if session.deadline_missed:
+                decision = HOLD
             if not extra.ok and decision == RELEASE:
                 decision = HOLD
             reasons = [f"session: {session.verdict} {session.confidence} {session.reason or session.error}"]
@@ -152,10 +154,13 @@ def evaluate_task(row: dict, data: Path, pipeline: RealtimeVerifier, anticheat: 
             for r in results:
                 if r.anticheat.get("flagged_by"):
                     reasons.append(f"{r.pair_id}: flagged by {', '.join(r.anticheat['flagged_by'])}")
+            session.decision = decision
             return Outcome(decision, [r.decision for r in results], {"ok": extra.ok, "detail": extra.detail},
-                           reasons, sum(r.cost_usd for r in results) + session.cost_usd,
+                           reasons, session.cost_usd,
                            {"verdict": session.verdict, "confidence": session.confidence,
-                            "error": session.error, "latency_s": session.latency_s})
+                            "error": session.error, "latency_s": session.latency_s,
+                            "deadline_missed": session.deadline_missed})
+        results = [pipeline.verify(subs[0])]
     else:
         raise ValueError(f"task_eval measures multi_view and time_spread tasks, got {task_type!r}")
 
@@ -281,7 +286,8 @@ def cmd_run(args) -> int:
             second = LLMOnlyVerifier(timeout_s=Budget().llm_s, prompt="regions_short",
                                      max_image_side=args.max_image_side)
         if not args.no_presence:
-            presence = LLMOnlyVerifier(prompt="presence", timeout_s=Budget().llm_s)
+            presence = LLMOnlyVerifier(prompt="presence", timeout_s=Budget().llm_s,
+                                       max_image_side=args.max_image_side)  # as the app (CP6)
     else:
         model = _AlwaysCompleted()
     pipeline = RealtimeVerifier(model, anticheat=anticheat, second_verifier=second)
