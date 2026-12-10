@@ -105,3 +105,24 @@ STRIPE_SECRET_KEY=sk_test_... python -m bord.stripe_roundtrip --out ../results
 - `bord/cost_plan.py`: per-call cost by model and `--max-image-side` from a committed run's measured tokens.
 
 Nothing in this section has been run against a model, Stripe or a phone.
+
+## Checkpoint 6: what the app really runs, honest cost, fixed scene cuts, final delivery
+
+The course's `ai-suggestions/cp6` branch is imported unmodified in its own commit (2a95fc7). It wired
+1024 px images and the second call into the app and added `demo.py`, `final_report.py`,
+`task_scene_calibrate.py` and `detector_compare.py`. Added on top of it:
+
+- The time-spread presence call also sends 1024 px; `GET /api/health` and every phone latency report
+  record the settings the app actually runs with, and `serve_phone.sh` prints them (CP5 feedback:
+  check app behaviour in code before describing it).
+- `bord/second_call_value.py`: what the second call adds on its own and the honest-only cost. The app
+  now ships with it off (`BORD_SECOND_CALL=1` turns it on).
+- Scene cuts fixed on 2026-12-01, before any new tasks were collected: task pairs 0.35
+  (`task_scene_calibrate`), single-scene "too similar to be a re-shot" above 0.95; both on by default.
+- The phone uploads 1024 px frames (`UPLOAD_MAX_SIDE`), and the budget is stated once
+  (`realtime_budget.md`): 10 s p95 from submit to decision; checks and uploads per photo at capture time.
+- `bord/replay_cuts.py`: the full benchmark under the shipped defaults with no model calls.
+- `bord.verify_outputs` recomputes every Checkpoint 6 result type (anti-cheating runs, task scene
+  cuts, second-call analysis, detector comparisons, replays, the final report).
+- Assumption 6 judged on 10 multi-view and 10 time-spread tasks collected through the app after the
+  cuts were fixed (`data/collected_cp6/`).

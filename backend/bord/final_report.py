@@ -85,7 +85,11 @@ def render(run_name: str, rows: list[dict], latency: dict) -> str:
     for key, s in latency["overall"].items():
         if s.get("n"):
             lines.append(f"| {key} | {s['p50']:.0f} | {s['p95']:.0f} | {s['budget_ms']:.0f} | {s['over_budget']}/{s['n']} |")
-    lines += ["", "The phone reports above were recorded on 2026-11-18 with 1568 px images and no second call.", ""]
+    settings = list(latency.get("by_setting", {}))
+    where = (f"recorded with the app reporting: {', '.join(settings)}" if settings
+             else "recorded on 2026-11-18 with 1568 px images and no second call")
+    lines += ["", f"The phone reports above were {where}"
+              + (f" (reports since {latency['since']})" if latency.get("since") else "") + ".", ""]
     return "\n".join(lines)
 
 

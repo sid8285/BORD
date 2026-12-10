@@ -200,7 +200,9 @@ class AppState:
                 "second_call": second is not None, "second_call_image_side": side(second),
                 "presence_image_side": side(self.presence),
                 "task_scene_min": self.anticheat.config.task_scene_min,
-                "scene_max_score": self.anticheat.config.scene_max_score}
+                "scene_max_score": self.anticheat.config.scene_max_score,
+                # Checkpoint 6: where multi-view and time-spread tasks are saved; None means not saved
+                "collect_dir": os.environ.get("BORD_COLLECT_DIR") or None}
 
     def run_pipeline(self, sub: Submission, history: list[Path], evidence: ChallengeEvidence):
         self._pending_history[sub.pair_id] = history

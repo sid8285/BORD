@@ -1,0 +1,16 @@
+{
+  "checked_at": "2026-12-10T04:47:36.854209+00:00",
+  "files": 399,
+  "by_folder": {
+    "adversarial": 48,
+    "collected": 124,
+    "collected_cp6": 44,
+    "pairs": 100,
+    "replayed_cp6": 40,
+    "tasks": 40,
+    "web": 3
+  },
+  "with_gps": [],
+  "camera_exif_kept": 172,
+  "all_gps_free": true
+}

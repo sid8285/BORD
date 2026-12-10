@@ -1,0 +1,115 @@
+{
+  "n_reports": 21,
+  "overall": {
+    "checks_ms": {
+      "n": 21,
+      "p50": 367.0,
+      "p95": 380.0,
+      "max": 394.0,
+      "budget_ms": 1000.0,
+      "over_budget": 0,
+      "p95_within_budget": true,
+      "enough_reports": true
+    },
+    "upload_ms": {
+      "n": 21,
+      "p50": 318.0,
+      "p95": 480.0,
+      "max": 540.0,
+      "budget_ms": 1000.0,
+      "over_budget": 0,
+      "p95_within_budget": true,
+      "enough_reports": true
+    },
+    "verdict_ms": {
+      "n": 21,
+      "p50": 5305.0,
+      "p95": 6663.0,
+      "max": 6673.0,
+      "budget_ms": 10000.0,
+      "over_budget": 0,
+      "p95_within_budget": true,
+      "enough_reports": true
+    },
+    "upload_photo_max_ms": {
+      "n": 21,
+      "p50": 113.0,
+      "p95": 247.0,
+      "max": 268.0,
+      "budget_ms": 1000.0,
+      "over_budget": 0,
+      "p95_within_budget": true,
+      "enough_reports": true
+    }
+  },
+  "by_connection": {
+    "unknown": {
+      "checks_ms": {
+        "n": 21,
+        "p50": 367.0,
+        "p95": 380.0,
+        "max": 394.0,
+        "budget_ms": 1000.0,
+        "over_budget": 0,
+        "p95_within_budget": true,
+        "enough_reports": true
+      },
+      "upload_ms": {
+        "n": 21,
+        "p50": 318.0,
+        "p95": 480.0,
+        "max": 540.0,
+        "budget_ms": 1000.0,
+        "over_budget": 0,
+        "p95_within_budget": true,
+        "enough_reports": true
+      },
+      "verdict_ms": {
+        "n": 21,
+        "p50": 5305.0,
+        "p95": 6663.0,
+        "max": 6673.0,
+        "budget_ms": 10000.0,
+        "over_budget": 0,
+        "p95_within_budget": true,
+        "enough_reports": true
+      }
+    }
+  },
+  "by_setting": {
+    "1024px, second call off": {
+      "checks_ms": {
+        "n": 21,
+        "p50": 367.0,
+        "p95": 380.0,
+        "max": 394.0,
+        "budget_ms": 1000.0,
+        "over_budget": 0,
+        "p95_within_budget": true,
+        "enough_reports": true
+      },
+      "upload_ms": {
+        "n": 21,
+        "p50": 318.0,
+        "p95": 480.0,
+        "max": 540.0,
+        "budget_ms": 1000.0,
+        "over_budget": 0,
+        "p95_within_budget": true,
+        "enough_reports": true
+      },
+      "verdict_ms": {
+        "n": 21,
+        "p50": 5305.0,
+        "p95": 6663.0,
+        "max": 6673.0,
+        "budget_ms": 10000.0,
+        "over_budget": 0,
+        "p95_within_budget": true,
+        "enough_reports": true
+      }
+    }
+  },
+  "assumption_note": "end-to-end p95 6663 ms against 10000 ms on 21 phone submissions",
+  "since": "2026-12-10"
+}

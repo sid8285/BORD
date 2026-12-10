@@ -12,7 +12,7 @@ prove (multi-view, time-spread); calibrated thresholds before money moves; and a
 CS 4220/6235 Real Time Embedded Systems, Fall 2026, Group 34 (solo). What each checkpoint added is in
 [docs/checkpoint_history.md](docs/checkpoint_history.md); the assumption register is
 [docs/assumptions.md](docs/assumptions.md), and the Checkpoint 5 results are in
-[docs/results_cp5.md](docs/results_cp5.md).
+[docs/results_cp5.md](docs/results_cp5.md); the final results are in [docs/results_cp6.md](docs/results_cp6.md) and [docs/final_report.md](docs/final_report.md).
 
 Every number in the reports is computed by Python from committed inputs. The LLM verdicts were made
 once by paid API calls and are committed as `results/<run>/predictions.jsonl`, so the whole
@@ -55,7 +55,7 @@ Every later command runs from `backend/` with the virtual environment active.
 python -m pytest -q
 ```
 
-Expected last line: `205 passed` followed by the time (about 3 s). The tests are offline: the
+Expected last line: `207 passed` followed by the time (about 3 s). The tests are offline: the
 verdict model, Stripe and the clock are faked.
 
 ### Step 2. Recompute every committed result
@@ -64,7 +64,7 @@ verdict model, Stripe and the clock are faked.
 python -m bord.verify_outputs
 ```
 
-Expected output: one `[PASS]` line per committed result, then `32/32 checks passed`, and exit code 0.
+Expected output: one `[PASS]` line per committed result, then `37/37 checks passed`, and exit code 0.
 Each line recomputes one result from committed inputs and compares it with the committed file
 (floats to 1e-9, counts exactly):
 
@@ -90,6 +90,48 @@ python -c "import json; a=json.load(open('../results/20261026T022525Z_claude-opu
 
 Expected output: `26 26 7 78` (26 of 26 honest pairs right; 7 of 78 answered attacks fooled the
 model), matching row 1 of the [register](docs/assumptions.md). Step 2 has already recomputed these from the per-call records.
+
+### Step 4. Watch the whole app make a decision (offline)
+
+```bash
+python -m bord.demo
+```
+
+Drives the real API end to end on two committed photo pairs: create a task with a $5 wager (a
+simulated hold), request a challenge code for each photo, upload the stamped before and after
+photos, run the anti-cheating checks, decide and settle. The model's verdicts are replayed from a
+committed run, so no key is needed. Expected output (about 4 s):
+
+```
+p001 (honest): release -> hold_cancelled
+p001-wrong_scene (wrong_scene): forfeit -> captured_to_charity
+```
+
+The honest pair gets its wager back (hold cancelled); the attack, which pairs that BEFORE photo with
+an AFTER photo from another room, loses it to charity.
+
+## Use the app yourself
+
+Needs Node 18+ and `ANTHROPIC_API_KEY` (each submission costs about $0.012). From the repository
+root:
+
+```bash
+cd frontend && npm install && npx vite build && cd ../backend
+```
+
+```bash
+BORD_PROVIDER=anthropic python -m uvicorn bord.api:app --port 8000
+```
+
+Open http://localhost:8000 in Chrome or Safari on the same computer (browsers allow the camera on
+`localhost`). Create a task, photograph the BEFORE state with the code shown on screen, do the
+task, photograph the AFTER state and submit: the decision (release, forfeit or hold, with the
+reason and which checks flagged) appears within about 10 s. The task-type menu on the create screen
+also offers "Several angles (multi-view)" and "A timed session with check-ins (time-spread)". `http://localhost:8000/api/health` shows the settings the app runs with.
+
+On a phone the camera needs https, so use `scripts/serve_phone.sh` (below), which builds the
+frontend, starts the API and opens a public https tunnel (cloudflared, falling back to
+localhost.run when Cloudflare rate-limits).
 
 ## Further workflows
 
