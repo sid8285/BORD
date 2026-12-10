@@ -1,0 +1,58 @@
+{
+  "data": "data/collected_cp6",
+  "threshold": 0.1,
+  "excluded": {},
+  "n_tasks": 11,
+  "assumption_6": {
+    "multi_view": {
+      "false_hold": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "status": "Untested",
+      "significant": null,
+      "decisions": {
+        "release": 0,
+        "hold": 0,
+        "request_more": 0,
+        "forfeit": 0
+      },
+      "not_released": []
+    },
+    "time_spread": {
+      "false_hold": {
+        "k": 2,
+        "n": 11,
+        "rate": 0.18181818181818182,
+        "ci95": [
+          0.05136660067100063,
+          0.4769861375782448
+        ]
+      },
+      "status": "Weakened",
+      "significant": false,
+      "decisions": {
+        "release": 9,
+        "hold": 1,
+        "request_more": 1,
+        "forfeit": 0
+      },
+      "not_released": [
+        {
+          "task_id": "pb2h9m4skaiM",
+          "description": "Read book at my desk",
+          "decision": "request_more",
+          "reason": "session check: Check-in 0 clearly shows reading at the desk. Check-in 1 is a selfie of a face, with neither the book nor the desk in view, so it doesn't show the person engaged in reading at the setup. The blinds could plausibly be the same room, but the activity isn't shown.; check-in photos do not show the session's scene: check-in 1 (similarity 0.29), check-in 2 (similarity 0.27)"
+        },
+        {
+          "task_id": "cCl5lLcZPufM",
+          "description": "Do a plank",
+          "decision": "hold",
+          "reason": "session check: Both check-ins show the same person in the same room with concrete walls, actively holding a plank. The start photo is a selfie taken upward and shows little of the room, but the concrete wall and the dark shirt are consistent with the check-ins.; check-in photos do not show the session's scene: check-in 1 (similarity 0.23)"
+        }
+      ]
+    }
+  }
+}
