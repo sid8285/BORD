@@ -12,7 +12,7 @@ prove (multi-view, time-spread); calibrated thresholds before money moves; and a
 CS 4220/6235 Real Time Embedded Systems, Fall 2026, Group 34 (solo). What each checkpoint added is in
 [docs/checkpoint_history.md](docs/checkpoint_history.md); the assumption register is
 [docs/assumptions.md](docs/assumptions.md), and the Checkpoint 5 results are in
-[docs/results_cp5.md](docs/results_cp5.md).
+[docs/results_cp5.md](docs/results_cp5.md); the final results are in [docs/results_cp6.md](docs/results_cp6.md) and [docs/final_report.md](docs/final_report.md).
 
 Every number in the reports is computed by Python from committed inputs. The LLM verdicts were made
 once by paid API calls and are committed as `results/<run>/predictions.jsonl`, so the whole
@@ -64,7 +64,7 @@ verdict model, Stripe and the clock are faked.
 python -m bord.verify_outputs
 ```
 
-Expected output: one `[PASS]` line per committed result, then `34/34 checks passed`, and exit code 0.
+Expected output: one `[PASS]` line per committed result, then `37/37 checks passed`, and exit code 0.
 Each line recomputes one result from committed inputs and compares it with the committed file
 (floats to 1e-9, counts exactly):
 
