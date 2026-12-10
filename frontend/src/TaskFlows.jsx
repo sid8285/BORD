@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import CameraCapture from "./CameraCapture.jsx";
+import { chime } from "./chime.js";
 import {
   addCheckin,
   getTask,
@@ -84,12 +85,13 @@ export function MultiViewFlow({ userId, task, onDone }) {
   if (phase === "doing") {
     return (
       <section>
+        <h2>Now do the task</h2>
         <p>Task: {task.description}. Do it now, then take one after photo from each of the {n} angles.</p>
         <button onClick={() => setPhase("after")}>I'm done, take the after photos</button>
       </section>
     );
   }
-  if (phase === "verifying") return <p>Checking all {n} angles...</p>;
+  if (phase === "verifying") return <p className="spinner">Checking all {n} angles...</p>;
   return (
     <ViewCapture
       key={`${phase}-${index}`}
@@ -185,11 +187,18 @@ export function TimeSpreadFlow({ userId, task: initial, onDone }) {
     }
   }
 
+  // Chime when it is time to take a photo: a check-in is due, or the session is over.
+  const lastPhase = useRef(phase);
+  useEffect(() => {
+    if (lastPhase.current === "running" && (phase === "checkin" || phase === "after")) chime();
+    lastPhase.current = phase;
+  }, [phase]);
+
   const onTimings = (t) => timings.current.push(t);
   if (phase === "before") {
     return (
       <>
-        <p>Session: {task.description}, {clock(task.session_s)} long, with {task.n_checkins} surprise check-ins.
+        <p className="banner">Session: {task.description}, {clock(task.session_s)} long, with {task.n_checkins} surprise check-ins.
           Take the before photo, and the clock starts.</p>
         <CameraCapture key="before" userId={userId} role="before" onCaptured={begin} onTimings={onTimings} />
       </>
@@ -198,7 +207,7 @@ export function TimeSpreadFlow({ userId, task: initial, onDone }) {
   if (phase === "checkin") {
     return (
       <>
-        <p>Check-in due now. Photograph yourself at the activity within 2 minutes.</p>
+        <p className="banner">Check-in due now. Photograph yourself at the activity within 2 minutes.</p>
         <CameraCapture key={`checkin-${elapsed}`} userId={userId} role="checkin" title="Check-in photo"
           fetchChallenge={checkinChallenge} onCaptured={checkedIn} onTimings={onTimings} />
       </>
@@ -207,19 +216,20 @@ export function TimeSpreadFlow({ userId, task: initial, onDone }) {
   if (phase === "after") {
     return (
       <>
-        <p>The session is over. Take the after photo.</p>
+        <p className="banner">The session is over. Take the after photo.</p>
         <CameraCapture key="after" userId={userId} role="after" onCaptured={finish} onTimings={onTimings} />
       </>
     );
   }
-  if (phase === "verifying") return <p>Checking the session...</p>;
+  if (phase === "verifying") return <p className="spinner">Checking the session...</p>;
   return (
     <section>
-      <h2>Session running: {clock(elapsed)} of {clock(task.session_s)}</h2>
-      <p>Keep this page open. When a check-in is due, the camera opens by itself.</p>
+      <h2>Session running</h2>
+      <p className="clock">{clock(elapsed)} <span className="muted">of {clock(task.session_s)}</span></p>
+      <p>Keep this page open with the sound on. When a check-in is due, the phone chimes and the camera opens by itself.</p>
       <p>Check-ins done: {task.checkins_done.length} of {task.n_checkins}</p>
-      {notice && <p>{notice}</p>}
-      {retryAt && <p>Next window in about {Math.max(0, Math.round((retryAt - performance.now()) / 1000))} s.</p>}
+      {notice && <p className="notice">{notice}</p>}
+      {retryAt && <p className="muted">Next window in about {Math.max(0, Math.round((retryAt - performance.now()) / 1000))} s.</p>}
     </section>
   );
 }

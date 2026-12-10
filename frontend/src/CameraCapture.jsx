@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { requestChallenge, uploadCapture } from "./api.js";
+import { tick } from "./chime.js";
 import { CHECKS_BUDGET_MS, grabFrame, openCamera, runCaptureChecks, stopCamera } from "./camera.js";
 
 // One capture step ("before" or "after"). Shows the live camera and the challenge the server
@@ -69,6 +70,7 @@ export default function CameraCapture({ userId, role, onCaptured, onTimings, fet
     setStatus("countdown");
     for (let s = timerS; s > 0; s -= 1) {
       setCountdown(s);
+      if (s <= 3) tick(s === 1);
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
     setCountdown(0);
@@ -107,13 +109,13 @@ export default function CameraCapture({ userId, role, onCaptured, onTimings, fet
       <video ref={videoRef} autoPlay playsInline muted />
       {challenge && (
         <p className="challenge">
-          Code <strong>{challenge.code}</strong> will be stamped on the photo.
+          Code <strong className="code">{challenge.code}</strong> will be stamped on the photo.
           {challenge.angle && <> Hold the camera <strong>{challenge.angle}</strong>.</>} Valid for {secondsLeft}s.
         </p>
       )}
       {error && <p className="error">{error}</p>}
       <div className="controls">
-        <button type="button" disabled={status === "uploading" || status === "countdown"}
+        <button type="button" className="secondary" disabled={status === "uploading" || status === "countdown"}
           onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}>
           {facing === "user" ? "Use back camera" : "Use front camera"}
         </button>
@@ -131,7 +133,7 @@ export default function CameraCapture({ userId, role, onCaptured, onTimings, fet
         {status === "uploading" ? "Uploading..." : status === "countdown" ? `Taking photo in ${countdown}...` : "Capture"}
       </button>
       {secondsLeft === 0 && status === "ready" && (
-        <button onClick={newChallenge}>Get a new code</button>
+        <button className="secondary" onClick={newChallenge}>Get a new code</button>
       )}
     </section>
   );

@@ -53,9 +53,10 @@ export default function DeviceTest() {
   }
 
   return (
+    <main>
     <section className="capture">
       <h2>Device test</h2>
-      <p>{navigator.userAgent}</p>
+      <p className="muted">{navigator.userAgent}</p>
       <video ref={videoRef} autoPlay playsInline muted />
       <input
         value={label}
@@ -76,5 +77,6 @@ export default function DeviceTest() {
         </pre>
       )}
     </section>
+    </main>
   );
 }

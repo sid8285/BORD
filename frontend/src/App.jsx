@@ -79,7 +79,10 @@ export default function App() {
 
   return (
     <main>
-      <h1>BORD</h1>
+      <header>
+        <h1>BORD</h1>
+        <p className="muted">Bet on it, prove it with a photo. Test mode: no real money moves.</p>
+      </header>
       {step === "task" && (
         <section>
           <label>
@@ -90,8 +93,8 @@ export default function App() {
             Task type
             <select value={taskType} onChange={(e) => setTaskType(e.target.value)}>
               <option value="single_scene">One photo before and after</option>
-              <option value="multi_view">Several angles (multi-view)</option>
-              <option value="time_spread">A timed session with check-ins (time-spread)</option>
+              <option value="multi_view">Several angles</option>
+              <option value="time_spread">Timed session with check-ins</option>
             </select>
           </label>
           {taskType === "multi_view" && (
@@ -101,25 +104,27 @@ export default function App() {
             </label>
           )}
           {taskType === "time_spread" && (
-            <>
+            <div className="row">
               <label>
-                Session length (minutes)
+                Length (minutes)
                 <input value={sessionMin} onChange={(e) => setSessionMin(e.target.value)} inputMode="decimal" />
               </label>
               <label>
                 Check-ins
                 <input value={nCheckins} onChange={(e) => setNCheckins(e.target.value)} inputMode="numeric" />
               </label>
-            </>
+            </div>
           )}
+          <div className="row">
           <label>
-            Wager (USD, test mode)
+            Wager (USD)
             <input value={wager} onChange={(e) => setWager(e.target.value)} inputMode="decimal" />
           </label>
           <label>
-            Deadline (hours from now, up to 168)
+            Deadline (hours)
             <input value={hours} onChange={(e) => setHours(e.target.value)} inputMode="decimal" />
           </label>
+          </div>
           {error && <p className="error">{error}</p>}
           <button
             disabled={!task.trim() || !(parseFloat(wager) >= 0.5) || !(parseFloat(hours) > 0)}
@@ -163,7 +168,7 @@ export default function App() {
       )}
       {step === "after" && (
         <>
-          <p>Task: {task}. Do it, then take the after photo.</p>
+          <p className="banner">Task: {task}. Do it, then take the after photo.</p>
           <CameraCapture key="after" userId={userId} role="after" onCaptured={finish}
             onTimings={(t) => timings.current.push(t)} />
         </>
@@ -178,9 +183,9 @@ export default function App() {
           ? <MultiViewFlow userId={userId} task={created} onDone={done} />
           : <TimeSpreadFlow userId={userId} task={created} onDone={done} />;
       })()}
-      {step === "verifying" && <p>Checking your photos...</p>}
+      {step === "verifying" && <p className="spinner">Checking your photos...</p>}
       {step === "result" && (
-        <section>
+        <section className={`result ${result ? result.decision : ""}`}>
           {error && <p className="error">{error}</p>}
           {result && (
             <>
@@ -194,13 +199,14 @@ export default function App() {
               {result.pairs.some((p) => p.flagged_by.length > 0) && (
                 <p>Flagged by: {[...new Set(result.pairs.flatMap((p) => p.flagged_by))].join(", ")}</p>
               )}
-              <p>
+              <p className="muted">
                 Server time {result.server_s.toFixed(1)}s
                 {result.pairs.some((p) => p.deadline_missed) ? " (missed the deadline)" : ""}.
               </p>
             </>
           )}
           <button
+            className="secondary"
             onClick={() => {
               setTask("");
               setTaskId(null);

@@ -1,48 +1,244 @@
 :root {
   color-scheme: light dark;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bg: #f4f5f7;
+  --card: #ffffff;
+  --text: #16181d;
+  --muted: #5d6470;
+  --border: #d9dce2;
+  --accent: #2f5bd3;
+  --accent-text: #ffffff;
+  --good: #1e7a46;
+  --good-bg: #e6f4ec;
+  --bad: #b3261e;
+  --bad-bg: #fbe9e7;
+  --warn: #8a5a00;
+  --warn-bg: #fdf3dc;
+  --radius: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111317;
+    --card: #1b1e24;
+    --text: #eceef2;
+    --muted: #a0a7b3;
+    --border: #2f343d;
+    --accent: #6b8ff0;
+    --accent-text: #0b0d11;
+    --good: #6fd39a;
+    --good-bg: #16301f;
+    --bad: #ff8a80;
+    --bad-bg: #3a1a18;
+    --warn: #f2c35b;
+    --warn-bg: #3a2d10;
+  }
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
 }
 
-main,
-.capture {
+main {
   max-width: 520px;
   margin: 0 auto;
+  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+h1 {
+  margin: 8px 0 0;
+  font-size: 1.6rem;
+  letter-spacing: 0.04em;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+p {
+  margin: 0;
+}
+
+/* Every screen is one card with its parts stacked and evenly spaced. */
+main > section,
+.capture,
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   padding: 16px;
   display: flex;
   flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+/* Form fields: label text on top, control full width below it. */
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.row label {
+  justify-content: flex-end; /* keep side-by-side boxes level even if a label wraps */
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
 
-video {
+input,
+select,
+button {
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS Safari zooming into a field */
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 10px;
   width: 100%;
-  background: #000;
-  border-radius: 8px;
 }
 
 input,
-button {
-  font: inherit;
-  padding: 12px;
-  border-radius: 8px;
+select {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 400;
+}
+
+input:focus,
+select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 button {
   cursor: pointer;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--accent);
 }
 
 button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
+video {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: contain; /* show the whole frame that will be uploaded */
+  background: #000;
+  border-radius: 10px;
+  display: block;
+}
+
+.challenge {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
 .challenge strong {
+  color: var(--text);
+}
+
+.code {
   font-family: ui-monospace, Menlo, monospace;
+  letter-spacing: 0.08em;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: end;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.notice {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: var(--warn);
 }
 
 .error {
-  color: #b00020;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.banner {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.clock {
+  font-size: 2.4rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.result h2 {
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.result.release h2 {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.result.forfeit h2 {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.result.hold h2,
+.result.request_more h2 {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.spinner {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--muted);
+}
+
+pre {
+  overflow-x: auto;
+  font-size: 0.85rem;
 }
