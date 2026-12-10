@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${ANTHROPIC_API_KEY:?set ANTHROPIC_API_KEY first (the app verifies with Claude)}"
-command -v cloudflared >/dev/null || { echo "install cloudflared: brew install cloudflared"; exit 1; }
+command -v cloudflared >/dev/null || echo "cloudflared not found (brew install cloudflared); will use localhost.run"
 
 (cd frontend && npm install --silent && npx vite build >/dev/null)
 PY="$PWD/backend/.venv/bin/python"
@@ -31,4 +31,12 @@ echo "App settings (what the model is sent; put these in the report):"
 curl -s http://127.0.0.1:8000/api/health || echo "(health check failed)"
 echo
 echo "API running. Opening the tunnel; look for the https://...trycloudflare.com line below."
-cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8000
+# Checkpoint 6: Cloudflare's account-less quick tunnels are rate limited (HTTP 429). Retry twice,
+# then fall back to localhost.run over plain ssh (no install, no account).
+command -v cloudflared >/dev/null && for attempt in 1 2 3; do
+  cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8000 && exit 0
+  echo "cloudflared failed (attempt $attempt of 3)."
+  [ "$attempt" -lt 3 ] && sleep 20
+done || true
+echo "Falling back to localhost.run: open the https://....lhr.life address it prints."
+ssh -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -R 80:127.0.0.1:8000 nokey@localhost.run
