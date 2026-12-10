@@ -41,3 +41,10 @@ See [final_report.md](final_report.md) (benchmark as shipped, cost, latency),
 
 `results/photo_check_20261210T044736Z`: 399 committed photos, none with GPS; the 84 new app frames
 carry no camera make, model or capture time.
+
+## Android Chrome (Assumption 3)
+
+`data/device_tests.jsonl`, last line (2026-12-10): the `/?device-test` page in Chrome on a Samsung
+phone captured a 768x1024 JPEG with 0 EXIF tags and no camera make, model, capture time or C2PA
+marker, in 57 ms. Android Chrome frames carry no EXIF at all; iPhone frames carry 1 tag, so
+Assumption 3 stays Weakened.

@@ -126,3 +126,6 @@ The course's `ai-suggestions/cp6` branch is imported unmodified in its own commi
   cuts, second-call analysis, detector comparisons, replays, the final report).
 - Assumption 6 judged on 10 multi-view and 10 time-spread tasks collected through the app after the
   cuts were fixed (`data/collected_cp6/`).
+- The app screens are tidied (one card per screen, aligned fields, dark mode) and the phone chimes
+  when a time-spread check-in is due or the session ends (`frontend/src/chime.js`).
+- Android Chrome capture tested with the `/?device-test` page (`data/device_tests.jsonl`): no EXIF.
