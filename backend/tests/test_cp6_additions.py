@@ -165,3 +165,19 @@ def test_a6_live_counts_app_decisions_per_type():
     assert out["multi_view"]["false_hold"]["k"] == 1 and out["multi_view"]["false_hold"]["n"] == 2
     assert out["multi_view"]["not_released"][0]["task_id"] == "b"
     assert out["time_spread"]["false_hold"]["k"] == 0
+
+
+def test_live_run_without_a_key_stops_with_the_readme_message(tmp_path, monkeypatch):
+    import pytest
+    from bord.verifier import require_api_key
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    with pytest.raises(SystemExit, match="set ANTHROPIC_API_KEY"):
+        require_api_key(env_file=tmp_path / "missing.env")
+    env = tmp_path / ".env"
+    env.write_text("ANTHROPIC_API_KEY=        # empty, as in .env.example\n")
+    with pytest.raises(SystemExit, match="set ANTHROPIC_API_KEY"):
+        require_api_key(env_file=env)
+    env.write_text("STRIPE_SECRET_KEY=x\nANTHROPIC_API_KEY=sk-ant-test  # comment\n")
+    require_api_key(env_file=env)
+    import os
+    assert os.environ["ANTHROPIC_API_KEY"] == "sk-ant-test"

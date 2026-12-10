@@ -27,13 +27,15 @@ quickstart runs offline, with no key, and re-derives every reported number from 
 | OS | macOS 27.2 on Apple silicon for the checked run. The backend is plain Python with no OS-specific calls; the CP4 runs were made on Windows 11 |
 | Hardware | any laptop. Peak memory of the quickstart is under 300 MB; no GPU |
 | Accounts and keys | none for the quickstart. `ANTHROPIC_API_KEY` for live model runs, `STRIPE_SECRET_KEY` (test mode) for the Stripe round trip; see `.env.example` |
-| Data | all committed: about 175 photos and the manifests under `data/` (about 580 MB, no file over 20 MB, no Git LFS). Nothing is fetched |
+| Data | all committed: 399 photos and the manifests under `data/` (about 850 MB, no file over 20 MB, no Git LFS). Nothing is fetched |
 | Optional | Node 18+ for the web app (`frontend/`), `cloudflared` to open it on a phone, Ollama for local Qwen3-VL, `backend/requirements-detector.txt` (torch) for the AI-image detector |
 | Quickstart runtime | about 1 minute after the clone: 30 s to install packages, 3 s of tests, 2 s of checks |
 
 ## Quickstart
 
-From a fresh clone (the clone itself downloads about 580 MB of photos):
+From a fresh clone (the clone downloads about 1.7 GB: 850 MB of photos plus their git history). The
+graded repository is on Georgia Tech's GitHub; the same commits are mirrored at
+`https://github.com/sid8285/BORD.git` for anyone without a GT login (clone it into `bord` the same way):
 
 ```bash
 git clone https://github.gatech.edu/ssrivastava329/BORD.git bord && cd bord/backend
@@ -55,7 +57,7 @@ Every later command runs from `backend/` with the virtual environment active.
 python -m pytest -q
 ```
 
-Expected last line: `207 passed` followed by the time (about 3 s). The tests are offline: the
+Expected last line: `208 passed` followed by the time (about 3 s). The tests are offline: the
 verdict model, Stripe and the clock are faked.
 
 ### Step 2. Recompute every committed result
@@ -64,7 +66,9 @@ verdict model, Stripe and the clock are faked.
 python -m bord.verify_outputs
 ```
 
-Expected output: one `[PASS]` line per committed result, then `37/37 checks passed`, and exit code 0.
+Expected output: one `[PASS]` line per check, then `37/37 checks passed`, and exit code 0. The checks
+cover every result the Checkpoint 6 report cites except the Stripe round trip, the region diagnostics
+and earlier phone-latency and GPS-check folders, which are superseded by the newest ones.
 Each line recomputes one result from committed inputs and compares it with the committed file
 (floats to 1e-9, counts exactly):
 
@@ -208,8 +212,13 @@ scripts/serve_phone.sh
 
 Open the printed `https://….trycloudflare.com` address in the phone's browser. Each submission adds
 a line to `data/latency_reports.jsonl`; multi-view and time-spread tasks are also copied to
-`data/collected/` in the `data/tasks.jsonl` format. Summarize the phone timings with
-`python -m bord.latency_report --reports ../data/latency_reports.jsonl --out ../results`.
+the folder in `BORD_COLLECT_DIR` (default `data/collected/`) in the `data/tasks.jsonl` format. Summarize the
+phone timings; `--since 2026-12-10` keeps only the Checkpoint 6 session, as in
+`results/latency_20261210T044736Z` (21 reports):
+
+```bash
+python -m bord.latency_report --reports ../data/latency_reports.jsonl --since 2026-12-10 --out ../results
+```
 
 **Local Qwen3-VL instead of Claude** (the $0 option): install Ollama, `ollama pull qwen3-vl:8b-instruct`,
 then run any evaluation above with `--provider ollama`. The untagged `qwen3-vl:8b` is the thinking
@@ -235,8 +244,34 @@ python -m bord.second_call_value --run ../results/20261119T042153Z_claude-opus-5
 python -m bord.demo
 ```
 
+The benchmark as the app ships it (one call, the too-similar flag on), with no model calls: the
+Checkpoint 5 one-call run with the Checkpoint 6 flag applied. It matches
+`results/replay_20261210T024838Z_cp6_defaults` apart from its folder name and time stamp:
+
 ```bash
-python -m bord.final_report --run ../results/20261119T042153Z_claude-opus-5-5_1024px_anticheat_second --latency ../results/latency_20261119T040116Z --out ../docs/final_report.md
+python -m bord.replay_cuts --run ../results/20261119T041148Z_claude-opus-5-5_1024px_anticheat --signals ../results/anticheat_20261201T035841Z --scene-max 0.95 --out ../results
+```
+
+The final report from that replay and the Checkpoint 6 phone latency (rebuilds `docs/final_report.md`
+exactly):
+
+```bash
+python -m bord.final_report --run ../results/replay_20261210T024838Z_cp6_defaults --latency ../results/latency_20261210T044736Z --out ../docs/final_report.md
+```
+
+Assumption 6 on the tasks collected after the cuts were fixed. Time-spread, from the app's own live
+decisions (matches `results/a6_live_20261210T044734Z`):
+
+```bash
+python -m bord.a6_live --data ../data/collected_cp6 --out ../results
+```
+
+Multi-view, replayed through the same pipeline because the app did not save those decisions
+(`data/replayed_cp6/README.md`; needs `ANTHROPIC_API_KEY`, about $0.25; a rerun gives new model
+verdicts, so compare decisions, not bytes, with `results/tasks_20261210T045112Z_claude-opus-5-5`):
+
+```bash
+python -m bord.task_eval run --data ../data/replayed_cp6 --provider anthropic --out ../results
 ```
 
 ```bash
