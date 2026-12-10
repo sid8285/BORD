@@ -46,6 +46,7 @@ from .verifier import (
     DEFAULT_MODEL,
     MAX_IMAGE_SIDE,
     LLMOnlyVerifier,
+    require_api_key,
     VerifierResult,
 )
 
@@ -460,6 +461,7 @@ def host_info() -> dict:
 def build_verifier(args) -> tuple[object, dict]:
     """The verdict model for --provider, plus what the run metadata should record."""
     if args.provider == "anthropic":
+        require_api_key()
         model = args.model or DEFAULT_MODEL
         v = LLMOnlyVerifier(model=model, effort=args.effort, timeout_s=args.llm_timeout,
                             prompt=getattr(args, "prompt", "default"), max_image_side=args.max_image_side)

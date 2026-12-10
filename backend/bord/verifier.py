@@ -23,6 +23,32 @@ from pathlib import Path
 import anthropic
 from PIL import Image, ImageDraw, ImageOps
 
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def require_api_key(env_file: Path | None = None) -> None:
+    """Stop a live run before it starts when no Anthropic key is set.
+
+    The key comes from the shell (``export ANTHROPIC_API_KEY=...``) or from a git-ignored ``.env`` at
+    the repository root (``.env.example`` shows the format). Without it the SDK would fail deep inside
+    the first call and leave an empty run folder in results/.
+    """
+    if os.environ.get("ANTHROPIC_API_KEY", "").strip():
+        return
+    env_file = env_file or REPO_ROOT / ".env"
+    if env_file.is_file():
+        for line in env_file.read_text().splitlines():
+            key, sep, value = line.partition("=")
+            if sep and key.strip() == "ANTHROPIC_API_KEY":
+                value = value.split("#", 1)[0].strip().strip('"').strip("'")
+                if value:
+                    os.environ["ANTHROPIC_API_KEY"] = value
+                    return
+    raise SystemExit("set ANTHROPIC_API_KEY: export it in the shell, or put ANTHROPIC_API_KEY=... in a "
+                     "git-ignored .env at the repository root (see .env.example)")
+
+
 from .dataset import Submission
 
 DEFAULT_MODEL = os.environ.get("BORD_MODEL", "claude-opus-5-5")

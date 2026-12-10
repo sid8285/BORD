@@ -1,8 +1,25 @@
-# Real-time budget (Checkpoint 2)
+# Real-time budget
+
+## Current definition (Checkpoint 6)
+
+| # | Stage | Runs on | Budget | Inside the 10 s? |
+|---|---|---|---|---|
+| 1 | Capture checks (liveness, frame hash), per photo | Browser, at capture time | 1.0 s per photo | No: before the submit tap |
+| 2 | Upload, per photo, at most 1024 px | Browser to server, at capture time | 1.0 s per photo | No: before the submit tap |
+| 3 | Preprocess (decode, orient, re-encode at 1024 px) | Server | 0.5 s | Yes |
+| 4 | Anti-cheating checks | Server | 0.5 s | Yes |
+| 5 | LLM verdict call (Claude Opus 5.5 at 1024 px; Qwen3-VL locally is the $0 option) | Server to model | 6.5 s | Yes |
+| 6 | Decision recorded; Stripe settles right after | Server | 0.5 s | Yes |
+| | **Verdict deadline: submit tap to decision on screen** | | **10 s at p95** | server share 8.0 s |
+
+The details and the Checkpoint 6 measurements are in the last section. The sections below keep the
+Checkpoint 2 design as it was submitted; where they differ (upload inside the 10 s, 1568 px, Qwen3-VL
+as the verdict model), this definition replaces them.
+
 
 BORD's verdict is a **firm real-time deadline**: within **10 s at p95** of the user tapping "submit", the system must either act on a verdict (return or forfeit the wager) or put the submission on hold. A verdict that arrives after the deadline is discarded rather than acted on. Money never moves on a late, failed, or low-confidence verdict.
 
-## Where the 10 s goes
+## Checkpoint 2 budget (history; replaced by the definition above)
 
 | # | Stage | Runs on | Budget | How it is enforced | On a miss |
 |---|---|---|---|---|---|

@@ -274,7 +274,8 @@ def cmd_run(args) -> int:
     presence = None
     second = None
     if args.provider == "anthropic":
-        from .verifier import LLMOnlyVerifier
+        from .verifier import LLMOnlyVerifier, require_api_key
+        require_api_key()
         model = LLMOnlyVerifier(timeout_s=Budget().llm_s, max_image_side=args.max_image_side)
         if args.second_call:
             second = LLMOnlyVerifier(timeout_s=Budget().llm_s, prompt="regions_short",
