@@ -55,7 +55,7 @@ Every later command runs from `backend/` with the virtual environment active.
 python -m pytest -q
 ```
 
-Expected last line: `206 passed` followed by the time (about 3 s). The tests are offline: the
+Expected last line: `207 passed` followed by the time (about 3 s). The tests are offline: the
 verdict model, Stripe and the clock are faked.
 
 ### Step 2. Recompute every committed result
@@ -64,7 +64,7 @@ verdict model, Stripe and the clock are faked.
 python -m bord.verify_outputs
 ```
 
-Expected output: one `[PASS]` line per committed result, then `33/33 checks passed`, and exit code 0.
+Expected output: one `[PASS]` line per committed result, then `34/34 checks passed`, and exit code 0.
 Each line recomputes one result from committed inputs and compares it with the committed file
 (floats to 1e-9, counts exactly):
 

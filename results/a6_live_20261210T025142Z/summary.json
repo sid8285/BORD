@@ -1,0 +1,124 @@
+{
+  "data": "data/collected",
+  "threshold": 0.1,
+  "excluded": {
+    "9xkBbLilDO44": "Sid did the task wrong on the first try (2026-11-18) and redid it as Xx11G_MxnbW3; not an honest completed task, so it is left out of the Assumption 6 set."
+  },
+  "n_tasks": 30,
+  "assumption_6": {
+    "multi_view": {
+      "false_hold": {
+        "k": 6,
+        "n": 15,
+        "rate": 0.4,
+        "ci95": [
+          0.19824228082594664,
+          0.642535572434923
+        ]
+      },
+      "status": "Broken",
+      "significant": true,
+      "decisions": {
+        "release": 9,
+        "hold": 6,
+        "request_more": 0,
+        "forfeit": 0
+      },
+      "not_released": [
+        {
+          "task_id": "pgW0ku2LWPRv",
+          "description": "Remove tissue off of desk",
+          "decision": "hold",
+          "reason": "Same desk scene (keyboard, plant, inhaler, Switch, AirPods case, mouse, notebook). The crumpled tissue that sat between the keyboard and the Switch in the BEFORE photo is no longer visible in the AFTER photo.; The AFTER photo shows the same desk (same keyboard, plant, inhaler, pen, handheld console, earbuds case, notebook, and mouse), and the crumpled tissue that sat beside the pen in the BEFORE photo is no longer there.; views: 2 photos, all different"
+        },
+        {
+          "task_id": "BLgYmapN7SqO",
+          "description": "Tidy bed",
+          "decision": "hold",
+          "reason": "The AFTER photo shows the same bed, with the same gray quilted weighted blanket over the dark plush throw and the same wall. All the items are gone: the shirt, notebook, game console, keys, lanyard and bracelet. The blanket has been straightened and spread more evenly across the bed, so the bed looks tidied.; Same bed (gray quilted comforter over dark fleece blanket, same cream wall). In the before photo there was clutter on the bed: a Switch, a notebook, clothing, keys and a lanyard. In the after photo all of these items are gone and the comforter is spread out flat across the bed. Some wrinkles remain, but the bed is reasonably tidy.; views: 2 photos, all different"
+        },
+        {
+          "task_id": "6bUQLlQCCCTW",
+          "description": "Pick up items off of the floor",
+          "decision": "hold",
+          "reason": "Same scene, with matching carpet, backpack, trash can and furniture edge. The laptop sleeve that was on the floor in the BEFORE photo is gone in the AFTER photo. The backpack is still on the floor, but it was in the same spot before and sits against the wall, so the item clearly targeted, the sleeve, was picked up.; views: 2 photos, all different"
+        },
+        {
+          "task_id": "t86qrnW10FuG",
+          "description": "Drink the coke",
+          "decision": "hold",
+          "reason": "The AFTER photo shows the same desk setup (Dell monitor, keyboard, mouse, plant, minion figure, orange bottle) as the BEFORE photo. The same Coke Zero can is held upside down over the desk, with only a few drops falling onto the surface. This suggests the can is empty, which supports that the coke was drunk.; The scene matches: same desk, keyboard, plants, monitor and figurine. In the AFTER photo the Coke Zero can is held upside down over the desk, and no liquid is pouring out, which suggests it is empty. This is reasonable evidence it was drunk, though the photo does not show the inside of the can, so it is not definitive.; views: 2 photos, all different"
+        },
+        {
+          "task_id": "ytb4zfkwxheD",
+          "description": "Open the blinds",
+          "decision": "hold",
+          "reason": "The scene matches: same desk, white bottle, binder and dark cloth. In the BEFORE photo the slats are closed. In the AFTER photo the slats are tilted open, and the night city view (a lit tower) plus window reflections are visible through the gaps.; Same scene: the lamp, white bottle, orange jar and brown notebook all match. In the BEFORE photo the slats are mostly closed. In the AFTER photo they are tilted open, and the city skyline and a lit tower are clearly visible through them.; views: 2 photos, all different"
+        },
+        {
+          "task_id": "yRyZ6tZ94aap",
+          "description": "Check text messages",
+          "decision": "hold",
+          "reason": "Same Messages window on the same Dell monitor. The unread blue dots beside Leetcode, FragranceNet and the Badri group chat are still present in BEFORE, and in AFTER they look gone, which could suggest the messages were read. However, the selected conversation is still Sid, and no new conversation is open. The only visible change is Sid's preview now showing 'Draft: 11'. This does not clearly show the unread messages were opened and checked.; Both photos show the same Messages window over the same red-car background, so the scene matches. In the BEFORE photo, Leetcode, FragranceNet and the Badri group chat have blue unread dots. In the AFTER photo those dots are gone, which means the messages were opened and read.; views: 2 photos, all different"
+        }
+      ]
+    },
+    "time_spread": {
+      "false_hold": {
+        "k": 6,
+        "n": 15,
+        "rate": 0.4,
+        "ci95": [
+          0.19824228082594664,
+          0.642535572434923
+        ]
+      },
+      "status": "Broken",
+      "significant": true,
+      "decisions": {
+        "release": 9,
+        "hold": 6,
+        "request_more": 0,
+        "forfeit": 0
+      },
+      "not_released": [
+        {
+          "task_id": "KZhYoTXsueWF",
+          "description": "Reading a textbook",
+          "decision": "hold",
+          "reason": "session check: timeout; 2 check-ins in their windows, same scene, all different"
+        },
+        {
+          "task_id": "uHnJ8PSErvUw",
+          "description": "Sketch in notebooj",
+          "decision": "hold",
+          "reason": "session check: Both check-ins show the same notebook, desk and keyboard as the start photo. The sketch progresses from a face to a fuller figure, which shows active work on the task.; check-in photos do not show the session's scene: check-in 1 (similarity 0.44)"
+        },
+        {
+          "task_id": "zy2Bqz31M1sh",
+          "description": "Put the dishes away",
+          "decision": "hold",
+          "reason": "session check: Both check-ins show the same sink setup with visible progress on the dishes (washing, then clearing), consistent with the person being engaged in the task.; check-in photos do not show the session's scene: check-in 1 (similarity 0.31), check-in 2 (similarity 0.38)"
+        },
+        {
+          "task_id": "Mubp860UMUCr",
+          "description": "Stretch in a chair",
+          "decision": "hold",
+          "reason": "session check: Both check-ins show the same person in the same room (matching concrete ceiling and shirt) seated and doing upper-body stretches, consistent with stretching in a chair. Camera angles differ from the start photo, but the setting matches.; check-in photos do not show the session's scene: check-in 2 (similarity 0.40)"
+        },
+        {
+          "task_id": "FU6Q8K7DAOSP",
+          "description": "Watch Instagram reels",
+          "decision": "hold",
+          "reason": "session check: Both check-ins show the same desk and monitor setup with Instagram open. Each shows different reel content from the start photo, which indicates the person kept watching reels throughout the session. There are no signs of a different location or a re-photographed image.; check-in photos do not show the session's scene: check-in 2 (similarity 0.37)"
+        },
+        {
+          "task_id": "x9YRYVjbGmn7",
+          "description": "Do a body weight workout",
+          "decision": "hold",
+          "reason": "session check: Both check-ins show the same person in the same room (concrete ceiling, window blinds) actively doing bodyweight exercises, a squat and a push-up.; check-in photos do not show the session's scene: check-in 1 (similarity 0.42), check-in 2 (similarity 0.23)"
+        }
+      ]
+    }
+  }
+}

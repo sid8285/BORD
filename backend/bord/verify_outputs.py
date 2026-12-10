@@ -232,6 +232,14 @@ def check_final_report(doc: Path) -> str | None:
     return None if len(old) == len(new) else f"{len(old)} lines vs {len(new)}"
 
 
+def check_a6_live(run: Path) -> str | None:
+    from .a6_live import load, summarize
+
+    committed = json.loads((run / "summary.json").read_text(encoding="utf-8"))
+    rows, _ = load(REPO / committed["data"])
+    return close(committed["assumption_6"], summarize(rows), "assumption_6")
+
+
 def checks(results: Path) -> list[tuple[str, callable, Path]]:
     out = []
     for run in sorted(p for p in results.iterdir() if p.is_dir()):
@@ -248,7 +256,8 @@ def checks(results: Path) -> list[tuple[str, callable, Path]]:
     for prefix, label, fn in (("anticheat_", "anti-cheating run", check_anticheat),
                               ("task_scene_", "task scene cut", check_task_scene),
                               ("second_call_value_", "second-call value", check_second_call),
-                              ("detectors_", "detector comparison", check_detectors)):
+                              ("detectors_", "detector comparison", check_detectors),
+                              ("a6_live_", "live Assumption 6", check_a6_live)):
         for run in sorted(results.glob(prefix + "*")):
             out.append((f"{label} {run.name}", fn, run))
     final = REPO / "docs" / "final_report.md"

@@ -153,3 +153,15 @@ def test_replay_cuts_holds_only_too_similar_releases():
                  {"a": 0.97, "b": 0.90, "c": 0.99}, 0.95)
     assert [r["decision"] for r in out] == ["hold", "release", "forfeit"]
     assert out[0]["anticheat"]["flagged_by"] == ["scene_consistency"]
+
+
+def test_a6_live_counts_app_decisions_per_type():
+    from bord.a6_live import summarize
+
+    rows = [{"task_id": "a", "task_type": "multi_view", "app": {"decision": "release"}},
+            {"task_id": "b", "task_type": "multi_view", "app": {"decision": "hold", "reason": "x"}},
+            {"task_id": "c", "task_type": "time_spread", "app": {"decision": "release"}}]
+    out = summarize(rows)
+    assert out["multi_view"]["false_hold"]["k"] == 1 and out["multi_view"]["false_hold"]["n"] == 2
+    assert out["multi_view"]["not_released"][0]["task_id"] == "b"
+    assert out["time_spread"]["false_hold"]["k"] == 0
