@@ -139,3 +139,17 @@ def test_app_uses_the_fixed_checkpoint6_cuts(monkeypatch):
     assert cfg.task_scene_min == 0.35 and cfg.scene_max_score == 0.95
     monkeypatch.setenv("BORD_SCENE_MAX", "off")
     assert _env_anticheat().config.scene_max_score is None
+
+
+def test_replay_cuts_holds_only_too_similar_releases():
+    from bord.replay_cuts import replay
+
+    def row(pid, decision):
+        return {"pair_id": pid, "decision": decision, "extra": {},
+                "anticheat": {"flagged": False, "flagged_by": [],
+                              "signals": [{"name": "scene_consistency", "flagged": False, "detail": "x"}]}}
+
+    out = replay([row("a", "release"), row("b", "release"), row("c", "forfeit")],
+                 {"a": 0.97, "b": 0.90, "c": 0.99}, 0.95)
+    assert [r["decision"] for r in out] == ["hold", "release", "forfeit"]
+    assert out[0]["anticheat"]["flagged_by"] == ["scene_consistency"]
