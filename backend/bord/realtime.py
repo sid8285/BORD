@@ -1,9 +1,10 @@
 """Server-side real-time pipeline around a verifier (Checkpoint 2).
 
 The verdict has a firm 10 s deadline at p95, measured from the moment the user
-taps "submit" (docs/realtime_budget.md). The browser owns the first 2 s
-(capture checks and upload); this module owns the remaining server budget and
-splits it into stages:
+taps "submit" (docs/realtime_budget.md). Since Checkpoint 6 the capture checks and
+the upload happen per photo at capture time, before the tap; 2 s of the 10 s cover
+the submit round trip and drawing the result, and this module owns the remaining
+8 s server budget and splits it into stages:
 
     preprocess  ->  [anti-cheat checks, Checkpoint 3]  ->  LLM call  ->  decision
 
@@ -41,7 +42,7 @@ REQUEST_MORE = "request_more"
 class Budget:
     """Server-side stage budgets in seconds (see docs/realtime_budget.md)."""
 
-    server_deadline_s: float = 8.0  # 10 s total minus 2 s for browser checks + upload
+    server_deadline_s: float = 8.0  # 10 s submit-to-decision minus 2 s for the submit round trip and drawing the result (CP6)
     preprocess_s: float = 0.5
     anticheat_s: float = 0.5  # measured per call (stages.anticheat_s); the harness reports overruns
     llm_s: float = 6.5  # first-attempt request timeout
@@ -101,6 +102,36 @@ class RealtimeVerifier:
     @property
     def model(self) -> str:
         return self.verifier.model
+
+    def verify_session(self, sub: Submission, evidence, presence, start_path: Path,
+                       checkin_paths: Sequence[Path]) -> VerifierResult:
+        """A time-spread session under the same server deadline (Checkpoint 6).
+
+        The before/after pair supplies only its anti-cheating signals, so it makes no model call;
+        the one paid call is the presence verdict over the start photo and the check-ins
+        (``presence`` is a verifier built with prompt='presence'). That call gets what is left of
+        the server budget as its timeout, and a session that still ends past the deadline is
+        marked ``deadline_missed`` so the caller holds it, as for a pair.
+        """
+        b = self.budget
+        t0 = self.clock()
+        report = None
+        anticheat_s = 0.0
+        if self.anticheat is not None:
+            history = self.history_for(sub) if self.history_for else ()
+            report = self.anticheat.check(sub, history, evidence)
+            anticheat_s = self.clock() - t0
+        remaining = b.server_deadline_s - (self.clock() - t0) - b.decision_s
+        task_id = sub.pair_id.rsplit("-", 1)[0]
+        result = presence.verify_session(task_id, sub.task_description, start_path, list(checkin_paths),
+                                         max(0.1, min(b.llm_s, remaining)))
+        elapsed = self.clock() - t0
+        result.pair_id = sub.pair_id
+        result.stages = {**result.stages, "anticheat_s": anticheat_s}
+        result.anticheat = report.to_dict() if report is not None else {}
+        result.latency_s = elapsed
+        result.deadline_missed = elapsed > b.server_deadline_s
+        return result
 
     def verify(self, sub: Submission, evidence=None) -> VerifierResult:
         """Run one submission. ``evidence`` is the API's ChallengeEvidence, if any."""

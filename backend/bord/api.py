@@ -574,7 +574,7 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
         def iso(ts: float) -> str:
             return datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec="seconds")
 
-        def run(i: int):
+        def pair(i: int):
             b, a = befores[i], afters[i]
             sub = Submission(
                 pair_id=f"{task.id}-v{i}", set="honest", task_type=task.task_type,
@@ -584,29 +584,47 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
                 before_captured_at=iso(b.redemption.received_at), after_captured_at=iso(a.redemption.received_at),
             )
             evidence = ChallengeEvidence(b.redemption, a.redemption, b.stamp, a.stamp, b.browser, a.browser)
+            return sub, evidence
+
+        def run(i: int):
+            sub, evidence = pair(i)
             return state.run_pipeline(sub, history, evidence)
 
+        session = None
         try:
-            # The pairs run side by side, so n views cost one LLM call of wall-clock time,
-            # not n, and each pair keeps its own 8 s server deadline.
-            with ThreadPoolExecutor(max_workers=n) as pool:
-                results = list(pool.map(run, range(n)))
+            if task.task_type == "time_spread" and state.presence is not None and task.checkins:
+                # Checkpoint 5: a session has no end state, so the verdict question is "was the
+                # person at the activity at every check-in", not the before/after one.
+                # Checkpoint 6: the before/after pair supplies only its anti-cheating signals and
+                # makes no model call (it was paid for and thrown away), and the presence call
+                # runs inside the same 8 s server deadline as a pair (bord.realtime).
+                sub, evidence = pair(0)
+                paths = [Path(task.checkins[i]["path"]) for i in sorted(task.checkins)]
+                state._pending_history[sub.pair_id] = history
+                try:
+                    session = state.pipeline.verify_session(sub, evidence, state.presence,
+                                                            befores[0].path, paths)
+                finally:
+                    state._pending_history.pop(sub.pair_id, None)
+                results = [session]
+            else:
+                # The pairs run side by side, so n views cost one LLM call of wall-clock time,
+                # not n, and each pair keeps its own 8 s server deadline.
+                with ThreadPoolExecutor(max_workers=n) as pool:
+                    results = list(pool.map(run, range(n)))
         except Exception:
             state.tasks.abort_submit(task_id)
             raise
 
-        decision = combine_decisions([r.decision for r in results])
-        reasons = [r.reason for r in results if r.reason]
-        session = None
-        if task.task_type == "time_spread" and state.presence is not None and task.checkins:
-            # Checkpoint 5: a session has no end state, so the verdict question is "was the person
-            # at the activity at every check-in", not the before/after one. The before/after pair
-            # above still ran, but only for its anti-cheating signals.
-            paths = [Path(task.checkins[i]["path"]) for i in sorted(task.checkins)]
-            session = state.presence.verify_session(task.id, task.description, befores[0].path, paths,
-                                                    state.pipeline.budget.llm_s)
-            decision = session_decision(session, any(r.anticheat.get("flagged") for r in results))
+        if session is not None:
+            decision = session_decision(session, bool(session.anticheat.get("flagged")))
+            if session.deadline_missed:
+                decision = HOLD  # firm deadline: a late verdict is not acted on
+            session.decision = decision
             reasons = [f"session check: {session.reason or session.error or 'no reason given'}"]
+        else:
+            decision = combine_decisions([r.decision for r in results])
+            reasons = [r.reason for r in results if r.reason]
         extra = None
         if task.task_type == "multi_view":
             extra = check_multi_view([a.path for a in afters])
@@ -633,7 +651,7 @@ def create_app(verifier=None, upload_dir: Path | None = None, store: ChallengeSt
             reason = task.reason
         settle_s = state.tasks.clock() - t_money
         response = {
-            "verdict_s": max(r.latency_s for r in results) + (0.0 if session is None else session.latency_s),
+            "verdict_s": max(r.latency_s for r in results),
             "settle_s": settle_s,  # the Stripe call, after the decision was recorded
             "task": task.public(state.tasks.clock()),
             "decision": decision,
