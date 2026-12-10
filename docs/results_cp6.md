@@ -14,23 +14,30 @@ The cuts were fixed on 2026-12-01 (commit 49f85c3); these tasks were collected o
 | Multi-view, replayed | 0/10 = 0% [0%, 28%] | `results/tasks_20261210T045112Z_claude-opus-5-5` |
 | Multi-view, as seen on the phone | 1/10 (mvr06; seen on the phone and reported by me, not saved by the app) | `data/replayed_cp6/tasks.jsonl` (`app.reported_on_phone`) |
 | Time-spread, live app decisions | 2/11 = 18% [5%, 48%] | `results/a6_live_20261210T044734Z` |
+| Time-spread, replayed through the CP6 one-call path | 3/11 = 27% [10%, 57%] (the same 2, plus 1 presence timeout) | `results/tasks_20261210T075930Z_claude-opus-5-5` |
 | CP5 baseline, live app decisions (1568 px, cut 0.45) | 6/15 and 6/15 | `results/a6_live_20261210T025142Z` |
 
 The 10 multi-view tasks were captured in the app with these settings, but the server ran without
 `BORD_COLLECT_DIR`, so their live decisions were not saved (`data/replayed_cp6/README.md`). They were
 rebuilt from the upload folder and replayed through the same pipeline; the replay released all 10,
-the phone had held 1. The replay had no record of the angle prompts the server issued. The 2
+the phone had held 1, and that submission's latency line (03:18:44Z) shows 6.61 s on the server against the
+6.5 s model timeout, so it was most likely a timeout hold. The replay had no record of the angle prompts the server issued. The 2
 time-spread tasks not released were both flagged by the check-in scene check (0.30, chosen at CP5,
 so these sessions are its first held-out test), not by the new 0.35 before/after cut; for
 pb2h9m4skaiM the model's presence verdict was also unsure. That one was a request for more evidence
 that was redone and released, and both attempts are counted (10 distinct sessions). Ten or eleven
-tasks per type meets the CP5 commitment, not the register's 20 per type, so Assumption 6 stays
-Broken from CP5; these results point to the fix working but cannot change the status.
+tasks per type meets the CP5 commitment, not the register's 20 per type, so the statuses on them,
+Holding for multi-view and Weakened for time-spread, are not significant (Broken at CP5).
 
 Cost per honest task at the shipped settings: multi-view $0.0248 per task (2 angles, so 2 calls, $0.248 over
 10 tasks, `results/tasks_20261210T045112Z_claude-opus-5-5` `cost_usd`), over Assumption 2's $0.02,
-which is stated per call; each call stays at about $0.012. The app does not record cost per
-time-spread task.
+which is stated per call; each call stays at about $0.012. Time-spread: until this checkpoint a
+session made two calls, a before/after verdict that was thrown away and the presence call (about
+$0.056 per session at CP5), and the presence call ran outside the 8 s server deadline. Since the
+CP6 fix the pair supplies only its anti-cheating signals and the presence call runs inside the
+deadline: $0.0194 per session with a verdict, presence call p50 about 2.9 s, 1 timeout in 11
+(`results/tasks_20261210T075930Z_claude-opus-5-5`). The phone latency below was measured before
+this fix, so for time-spread it includes the extra call.
 
 ## Phone latency with the shipped settings
 

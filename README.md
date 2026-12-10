@@ -57,7 +57,7 @@ Every later command runs from `backend/` with the virtual environment active.
 python -m pytest -q
 ```
 
-Expected last line: `208 passed` followed by the time (about 3 s). The tests are offline: the
+Expected last line: `210 passed` followed by the time (about 3 s). The tests are offline: the
 verdict model, Stripe and the clock are faked.
 
 ### Step 2. Recompute every committed result
@@ -66,7 +66,7 @@ verdict model, Stripe and the clock are faked.
 python -m bord.verify_outputs
 ```
 
-Expected output: one `[PASS]` line per check, then `37/37 checks passed`, and exit code 0. The checks
+Expected output: one `[PASS]` line per check, then `38/38 checks passed`, and exit code 0. The checks
 cover every result the Checkpoint 6 report cites except the Stripe round trip, the region diagnostics
 and earlier phone-latency and GPS-check folders, which are superseded by the newest ones.
 Each line recomputes one result from committed inputs and compares it with the committed file

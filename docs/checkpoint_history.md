@@ -129,3 +129,5 @@ The course's `ai-suggestions/cp6` branch is imported unmodified in its own commi
 - The app screens are tidied (one card per screen, aligned fields, dark mode) and the phone chimes
   when a time-spread check-in is due or the session ends (`frontend/src/chime.js`).
 - Android Chrome capture tested with the `/?device-test` page (`data/device_tests.jsonl`): no EXIF.
+- Time-spread makes one model call (the presence call), inside the 8 s server deadline; it used to
+  run a before/after verdict it threw away and a presence call outside the deadline (CP6 review).
