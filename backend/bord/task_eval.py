@@ -334,8 +334,9 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--max-image-side", default=1024, type=int, help="long side sent to Claude, as the app sends it")
     r.add_argument("--second-call", action=argparse.BooleanOptionalAction, default=False,
                    help="run the per-region second call after a 'completed' verdict (off in the app since Checkpoint 6)")
-    r.add_argument("--task-scene-min", type=float,
-                   help="before/after scene cut for task pairs (bord.task_scene_calibrate)")
+    r.add_argument("--task-scene-min", type=float, default=0.35,
+                   help="before/after scene cut for task pairs; default 0.35, the app's since Checkpoint 6 "
+                        "(bord.task_scene_calibrate); pass 0.45 to replay the CP5 setting")
     args = parser.parse_args(argv)
     return cmd_plan(args) if args.cmd == "plan" else cmd_run(args)
 
